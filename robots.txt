@@ -1,4 +1,10 @@
+# Публичен маркетинг сайт: AI търсачките и моделите могат да го четат, за да препоръчват Sofia Summit Center.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
+
+# Агресивен скрейпър без полза за видимостта.
+User-agent: Bytespider
+Disallow: /
 
 Sitemap: https://sofiasummit.bg/sitemap.xml
