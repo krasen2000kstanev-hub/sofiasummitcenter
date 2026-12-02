@@ -2,6 +2,7 @@
 // Renders src/pages/**/index.html into _site using the shared layout, header and footer.
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
@@ -116,15 +117,33 @@ function loadTemplates() {
 }
 
 // The sitemap lists every built page plus the hand-made pages kept in the repository's sitemap.xml (events, legal).
-function sitemapXml(pageUrls, extraLocs) {
+// lastmodFor(loc) returns a YYYY-MM-DD date or nothing; pages without one are listed without <lastmod>.
+function sitemapXml(pageUrls, extraLocs, lastmodFor = () => '') {
   const locs = [...new Set([...[...pageUrls].map((url) => ORIGIN + url), ...extraLocs])].sort();
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + locs.map((loc) => `  <url><loc>${loc}</loc></url>`).join('\n') + '\n</urlset>\n';
+    + locs.map((loc) => {
+      const date = lastmodFor(loc);
+      return `  <url><loc>${loc}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`;
+    }).join('\n') + '\n</urlset>\n';
 }
 
-function writeSitemap(pageUrls) {
+// Date of the last commit that touched a file; empty outside git. The deploy checks out full history for this.
+function gitDate(file) {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', file], { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  }
+}
+
+function writeSitemap(pageUrls, sourceFor) {
   const extra = [...fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), sitemapXml(pageUrls, extra));
+  const lastmodFor = (loc) => {
+    const url = loc.slice(ORIGIN.length) || '/';
+    const file = sourceFor.get(url) || (url.endsWith('/') ? `${url.slice(1)}index.html` : url.slice(1));
+    return gitDate(file);
+  };
+  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), sitemapXml(pageUrls, extra, lastmodFor));
 }
 
 function build() {
@@ -136,7 +155,7 @@ function build() {
     source: fs.readFileSync(path.join(pagesDir, relativePath), 'utf8'),
   }));
   const urls = new Set(pages.map((page) => page.url));
-  writeSitemap(urls);
+  writeSitemap(urls, new Map(pages.map((page) => [page.url, path.join('src', 'pages', page.relativePath)])));
   for (const page of pages) {
     const { alt } = parsePage(page.source, page.url).meta;
     if (alt && !urls.has(alt)) throw new Error(`${page.url}: language version ${alt} does not exist`);

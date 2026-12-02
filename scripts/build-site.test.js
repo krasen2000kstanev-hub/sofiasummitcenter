@@ -76,4 +76,6 @@ test('sitemap merges built pages with extra pages without duplicates', () => {
   const xml = sitemapXml(new Set(['/', '/tseni/']), ['https://sofiasummit.bg/', 'https://sofiasummit.bg/events/x/']);
   assert.strictEqual(xml.match(/<loc>/g).length, 3);
   assert.match(xml, /<loc>https:\/\/sofiasummit\.bg\/events\/x\/<\/loc>/);
+  const dated = sitemapXml(new Set(['/']), [], (loc) => (loc.endsWith('/') ? '2026-12-02' : ''));
+  assert.match(dated, /<loc>https:\/\/sofiasummit\.bg\/<\/loc><lastmod>2026-12-02<\/lastmod>/);
 });
