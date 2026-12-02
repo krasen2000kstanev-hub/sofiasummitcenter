@@ -43,6 +43,8 @@ The homepage includes a CodePen-inspired, pointer-aware 3D tilt effect on the ma
 
 The local `graphify-out/` directory contains a Graphify knowledge graph of the codebase: `graph.html` is the interactive map, `graph.json` is the machine-readable graph, and `GRAPH_REPORT.md` is the plain-language report. Rebuild it after structural changes with `graphify <project-path> --update`. The graph is documentation only; it does not deploy or modify the live site. Review the generated diff before publishing it to GitHub.
 
+The workspace also has a cloud Graphify index of this repository (`krasen2000kstanev-hub/sofiasummitcenter`). It re-indexes `main` on its own after each push; nothing to run by hand.
+
 ## NAIL BUSINESS RE:START — production update — 23 октомври 2026 г.
 
 - Събитието е насрочено за 15 ноември 2026 г. от 09:00 ч. в Sofia Summit Center.
@@ -218,3 +220,14 @@ These live in Google Drive, not in this repo; the site does not read them.
 - **СУ Екип 14 and СУ Екип 21 are one team now.** In „Обща класация на екипи“ the separate rows „СУ Екип 21“ and „СУ Екип 14“ were deleted; only the row „СУ“ + „Екип 14 / Екип 21“ is left, so the sync writes the sum of both teams' mission points into it (53 on 24 Nov). On the site they are still two teams; nothing changed in the database.
 - **To merge two teams:** keep one row with both names („Екип 14 / Екип 21“) and delete their own rows — while a team has its own row, the combined row gets nothing. Column E is overwritten by the site's activity awards, so any activity typed by hand must be added as „Ръчни точки“ in `misii/` (here +6 for СУ Екип 14, „Активност от общия ред с Екип 21“).
 - **Ranking page — student emails** (`ranking/index.html`): the „СУ“ tab has a second block below the roster with the same team numbers and no emails; it was overwriting the contacts of every СУ team. Rows without an email are now skipped. A row with several teams shows the students of all of them (`contactsFor`).
+
+
+## GEO — visibility in AI assistants (1–2 Dec 2026)
+
+- **Goal:** ChatGPT, Gemini, Claude and Perplexity should recommend Sofia Summit Center for venue questions in Sofia.
+- **New service pages** (BG + EN): `src/pages/konferentsii-i-networking/`, `src/pages/obucheniya-i-uebinari/`, `src/pages/studio-za-video/` (and `en/conferences-and-networking/`, `en/training-and-webinars/`, `en/video-studio/`), linked from the footer.
+- **Words the site now uses on purpose:** център за събития, конференции, обучения, семинари, уебинари, хибридни събития, хакатони, нетуъркинг събития, общности, младежки организации, среща с екипа, заседателна зала, подкаст студио. Homepage title/description/lede and `knowsAbout` JSON-LD, the meeting-room page („заседателна зала“), the conferences page (cards „Хакатони“ and „Събития на общности и младежки организации“ + hackathon FAQ) and `vaprosi/` (two new questions) carry them. The hackathon and community texts are Bulgarian only for now.
+- **`llms.txt`** lists the same event types. The phone number stays in it on purpose.
+- **`robots.txt`** allows all crawlers, including AI training bots, with `Content-Signal: search=yes, ai-input=yes, ai-train=yes`; only `Bytespider` is disallowed. `sitemap.xml` is built from all pages (incl. `uslugi/`, `za-nas/`, `vaprosi/`).
+- **Cloudflare (zone `sofiasummit.bg`), changed 2 Dec 2026:** AI Crawl Control → Preferences → **Bot Preference Sync off** (otherwise Cloudflare prepends its own `Disallow` for GPTBot, ClaudeBot, Google-Extended… to our robots.txt). Security → Settings → AI Crawler and Agent access policies → **Training: Allow** (was Disallow, which answered 403 to GPTBot/ClaudeBot/PerplexityBot). AI Crawl Control → Security blocks only Bytespider. Check: `curl -A "GPTBot/1.0" -o /dev/null -w "%{http_code}" https://sofiasummit.bg/` → 200.
+- **Mettle GEO** (brand „Sofia Summit Center“, prompt set „Meeting room rental for business events in Bulgaria“) measured 0 mentions in 4 Gemini answers (Nov 2026). The free period has ended, so no new prompts or runs until the plan is paid.
