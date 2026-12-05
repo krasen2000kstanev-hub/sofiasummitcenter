@@ -20,6 +20,10 @@
 - `POST /api/admin/tickets/:token/check-in` — маркиране на билет като използван (Basic Auth)
 - `GET /api/admin/orders` — Basic Auth
 - `GET /api/admin/export.csv` — Basic Auth
+- `POST /api/checkin` — чекиране на входа за всички събития (страница `/events/checkin/`). Тяло JSON с `pin` (secret `CHECKIN_PIN`), `by`, `event`, `action`: `events` | `check` (`code`, `at`) | `search` (`q`) | `hall` | `setup` (`tables`, `seats`) | `export` (CSV без имейли/телефони). 30 грешни ПИН-а за 10 мин спират чекирането.
+- `POST /api/checkin/import` — Basic Auth; билети, издадени извън сайта (Bulgarian HR Network, `tickets.py sync`): `{eventSlug, eventName, startsAt, tickets:[{code,name,email,company,order}]}`. Събитието се създава при нужда; вече съществуващи кодове се пропускат.
+
+ПИН за екипа: `cd backend && npx wrangler secret put CHECKIN_PIN`.
 
 ## HR:Rush identity and missions
 

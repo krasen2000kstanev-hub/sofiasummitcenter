@@ -7,6 +7,7 @@ import { handleHrr, syncRoster, syncMissionPointsToSheet, refreshRanking } from 
 import { handleHrrApplications, processHrrApplicationOutbox } from './hrr-applications.js';
 import { handleFreeRegistration, syncFreeRegistrationSheets } from './free-registrations.js';
 import { syncCompanyDifficulty } from './hrr-difficulty.js';
+import { handleCheckin } from './checkin.js';
 
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status,
@@ -350,6 +351,8 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { headers });
       const url = new URL(request.url);
       try {
+      const checkinResponse = await handleCheckin(request, env, url, headers, adminAuth(request, env));
+      if (checkinResponse) return checkinResponse;
       const applicationResponse = await handleHrrApplications(request, env, ctx, url, headers);
       if (applicationResponse) return applicationResponse;
       const freeResponse = await handleFreeRegistration(request, env, ctx, url, headers, (event, attendee, ticketUrl) => generateFreeTicketPdf(env, event, attendee, ticketUrl));

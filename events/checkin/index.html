@@ -20,9 +20,10 @@
   #count { font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
   #count b { color:var(--brand); font-size:20px; }
   nav { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; }
-  nav a { text-align:center; padding:10px 6px; border-radius:10px; color:var(--muted); text-decoration:none; font-weight:600;
+  nav a, nav button { text-align:center; font:inherit; font-weight:600; background:none; border:0; cursor:pointer; padding:10px 6px; border-radius:10px; color:var(--muted); text-decoration:none; font-weight:600;
           transition: background-color .15s, color .15s; }
-  nav a:hover { color:var(--text); }
+  nav a:hover, nav button:hover { color:var(--text); filter:none; }
+  select { font:600 16px system-ui,sans-serif; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); width:100%; min-width:0; }
   nav a[aria-current="page"] { background:var(--brand); color:#06200f; }
   .cam { position:relative; border-radius:16px; overflow:hidden; background:#000; aspect-ratio:1; max-height:50dvh; width:100%; }
   video { width:100%; height:100%; object-fit:cover; display:block; }
@@ -54,7 +55,7 @@
            transition: filter .15s; }
   button:hover { filter:brightness(1.1); }
   button:disabled { opacity:.6; cursor:progress; }
-  :is(input, button, a):focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  :is(input, button, a, select):focus-visible { outline:3px solid #fff; outline-offset:2px; }
   .ghost { background:var(--card); color:var(--text); border:1px solid var(--line); }
   .muted { color:var(--muted); margin:0; }
   .err { color:#ff8a8a; margin:0; min-height:1.4em; }
@@ -66,6 +67,12 @@
   .table ol { margin:0; padding-left:20px; }
   .table li { overflow-wrap:anywhere; padding:2px 0; }
   .table li small { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .setup { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end; }
+  .setup label { display:grid; gap:4px; font-size:14px; color:var(--muted); min-width:0; }
+  .setup input { padding:10px; font-size:16px; }
+  .setup small { grid-column:1 / -1; }
+  .table.full { border-color:var(--warn); }
+  .table:has(ol:empty) { opacity:.6; }
   .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   footer { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--muted); font-size:14px; }
   footer button { padding:8px 12px; font-size:14px; }
@@ -94,11 +101,13 @@
     <h1>Чекиране на входа</h1>
     <span id="count" aria-live="polite"></span>
   </header>
+  <label class="sr" for="eventSel">Събитие</label>
+  <select id="eventSel"></select>
 
   <nav aria-label="Изгледи">
     <a href="#scan" id="tabScan">Вход</a>
     <a href="#hall" id="tabHall">Зала</a>
-    <a id="sheetLink" target="_blank" rel="noopener">Таблица ↗</a>
+    <button id="exportBtn" type="button">Списък ↓</button>
   </nav>
 
   <section id="scan" class="wrap" aria-label="Сканиране">
@@ -130,6 +139,12 @@
       <p class="muted" id="hallInfo" aria-live="polite">Зареждам…</p>
       <button class="ghost" id="hallRefresh" type="button">Обнови</button>
     </div>
+    <form id="setupForm" class="setup" aria-label="Подредба на залата">
+      <label>Маси <input id="setTables" name="tables" type="number" inputmode="numeric" min="1" max="200" required></label>
+      <label>Места на маса <input id="setSeats" name="seats" type="number" inputmode="numeric" min="0" max="100" required></label>
+      <button class="ghost" id="setupBtn">Запази</button>
+      <small class="muted">0 места = без ограничение. Вече седналите остават по местата си.</small>
+    </form>
     <div class="tables" id="tables"></div>
   </section>
 
@@ -141,17 +156,18 @@
 
 </div>
 <script>
-// След „Deploy → Web app“ в Apps Script сложи адреса тук:
-const API = '';
+// Cloudflare Worker на sofiasummit.bg (POST /api/checkin). Работи за всички събития с билети.
+const API = 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/checkin';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
 const hhmm = () => new Intl.DateTimeFormat('bg', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-let pin = localStorage.getItem('checkinPin'), who = localStorage.getItem('checkinWho');
+let pin = localStorage.getItem('checkinPin'), who = localStorage.getItem('checkinWho'), eventSlug = localStorage.getItem('checkinEvent') || '';
 let busy = false, last = '', lastAt = 0, hallTimer, wake;
 
 // POST, за да не стоят ПИН и имена в адреса (логове, история).
-const api = async params => (await fetch(API, { method: 'POST', body: new URLSearchParams({ pin, by: who, ...params }) })).json();
+const post = params => fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin, by: who, event: eventSlug, ...params }) });
+const api = async params => (await post(params)).json();
 
 // Звук: iPhone не вибрира, затова тон. Браузърът пуска звук само след първо докосване.
 let audio;
@@ -186,9 +202,9 @@ function show(cls, title, text, table) {
   if (cls === 'bad' || cls === 'warn') { navigator.vibrate?.([120, 60, 120]); beep([330, 330]); }
 }
 
-// Кодът е 4 символа; в QR-а пише „Код: AB23“.
+// QR на HR Network: „Код: AB23“. QR на другите събития: линк …/api/tickets/AB23. Ръчно: AB23.
 function codeFrom(text) {
-  const m = /Код:\s*([A-Z0-9]{4})/i.exec(text) || /^\s*([A-Z0-9]{4})\s*$/i.exec(text);
+  const m = /Код:\s*([A-Z0-9]{4})/i.exec(text) || /\/api\/tickets\/([A-Z0-9]{4,12})\b/i.exec(text) || /^\s*([A-Z0-9]{4})\s*$/i.exec(text);
   return m ? m[1].toUpperCase() : null;
 }
 
@@ -205,7 +221,7 @@ function saveQueue(q) {
 }
 async function flush() {
   for (const item of queue()) {
-    try { const r = await api({ code: item.code, at: item.at }); if (r.status === 'pin') return logout(); setCount(r.count); }
+    try { const r = await api({ code: item.code, at: item.at, event: item.event }); if (r.status === 'pin') return logout(); setCount(r.count); }
     catch { return; } // още няма връзка
     saveQueue(queue().filter(x => x.code !== item.code));
   }
@@ -221,15 +237,15 @@ async function check(code) {
     const r = await api({ code });
     setCount(r.count);
     ({
-      ok:        () => show('ok',   '✓ ' + r.name, (r.company ? r.company + '. ' : '') + 'Заведете го до маса ' + r.table + '.', r.table),
+      ok:        () => show('ok',   '✓ ' + r.name, (r.company ? r.company + '. ' : '') + (r.full ? 'Всички маси са пълни: добавете маса или места в „Зала“.' : 'Заведете го до маса ' + r.table + '.'), r.table),
       already:   () => show('warn', 'Вече е влязъл: ' + r.name, 'В ' + r.time + (r.by ? ', проверил ' + r.by : '') + '. Проверете дали е същият човек.', r.table),
-      otherdate: () => show('bad',  'Билет за друга дата', r.name + ': билетът е за ' + r.date + '.'),
+      otherdate: () => show('bad',  'Билет за друго събитие', r.name + ': билетът е за ' + r.date),
       unknown:   () => show('bad',  'Няма такъв билет: ' + r.code, 'Напишете името на човека в полето отдолу.'),
       pin:       logout,
       locked:    () => show('bad', 'Твърде много грешни ПИН-ове', 'Изчакайте 10 минути и опитайте пак.'),
     }[r.status] || (() => show('bad', 'Неочакван отговор', 'Опитайте пак.')))();
   } catch {
-    if (!queue().some(x => x.code === code)) saveQueue([...queue(), { code, at: hhmm() }]);
+    if (!queue().some(x => x.code === code)) saveQueue([...queue(), { code, at: new Date().toISOString(), event: eventSlug }]);
     show('warn', 'Няма интернет: ' + code + ' е запазен', 'Пуснете човека. Ще се отбележи сам, щом има връзка. Масата ще видите в „Зала“.');
   } finally {
     busy = false; $('checkBtn').disabled = false;
@@ -264,12 +280,13 @@ async function loadHall() {
     if (r.status === 'pin') return logout();
     setCount(r.count);
     const box = $('tables'); box.replaceChildren();
-    $('hallInfo').textContent = r.tables.length
+    if (document.activeElement?.form !== $('setupForm')) { $('setTables').value = r.setup.tables; $('setSeats').value = r.setup.seats; }
+    $('hallInfo').textContent = r.count.in
       ? 'Обновено в ' + hhmm() + '. Обновява се сам на всеки 20 сек.'
       : 'Още няма дошли. Масите ще се появят след първото чекиране.';
     for (const t of r.tables) {
-      const card = el('article'); card.className = 'table';
-      const h = el('h2', t.n === '?' ? 'Без маса' : 'Маса ' + t.n); h.append(el('span', t.people.length + ' души'));
+      const card = el('article'); const limit = t.n !== '?' && r.setup.seats; card.className = 'table' + (limit && t.people.length >= limit ? ' full' : '');
+      const h = el('h2', t.n === '?' ? 'Без маса' : 'Маса ' + t.n); h.append(el('span', t.people.length + (limit ? ' / ' + limit : '') + ' души'));
       const ol = el('ol');
       for (const p of t.people) {
         const li = el('li', p.name + ' ');
@@ -299,11 +316,11 @@ $('loginForm').onsubmit = async e => {
   pin = $('pin').value.trim(); who = $('who').value.trim();
   $('loginBtn').disabled = true; $('loginErr').textContent = '';
   try {
-    const r = await api({ action: 'login' });
+    const r = await api({ action: 'events' });
     if (r.status === 'locked') { pin = null; $('loginErr').textContent = 'Твърде много грешни опити. Изчакайте 10 минути.'; return; }
     if (r.status !== 'ok') { pin = null; $('loginErr').textContent = 'Грешен ПИН. Попитайте организатора.'; $('pin').focus(); return; }
-    localStorage.setItem('checkinPin', pin); localStorage.setItem('checkinWho', who); localStorage.setItem('checkinSheet', r.sheet);
-    setCount(r.count);
+    localStorage.setItem('checkinPin', pin); localStorage.setItem('checkinWho', who);
+    fillEvents(r);
     route();
   } catch {
     pin = null; $('loginErr').textContent = 'Няма връзка. Проверете интернета и опитайте пак.';
@@ -312,7 +329,45 @@ $('loginForm').onsubmit = async e => {
   }
 };
 $('logout').onclick = logout;
+
+// Събития: днешното по подразбиране; изборът се помни на телефона.
+function fillEvents(r) {
+  const sel = $('eventSel'); sel.replaceChildren();
+  for (const e of r.events || []) { const o = el('option', e.date + ' · ' + e.name + ' (' + e.total + ')'); o.value = e.slug; sel.append(o); }
+  if (!sel.options.length) { const o = el('option', 'Няма предстоящи събития с билети'); o.value = ''; sel.append(o); }
+  eventSlug = [...sel.options].some(o => o.value === eventSlug) ? eventSlug : r.current || sel.options[0].value;
+  sel.value = eventSlug; localStorage.setItem('checkinEvent', eventSlug);
+  $('count').textContent = '';
+  if (!$('hall').hidden) loadHall();
+}
+$('eventSel').onchange = e => {
+  eventSlug = e.target.value; localStorage.setItem('checkinEvent', eventSlug);
+  $('count').textContent = ''; $('found').replaceChildren();
+  show('', 'Насочете камерата към QR кода', 'Или въведете кода от билета или името отдолу.');
+  if (!$('hall').hidden) loadHall();
+};
+
+// Списък на събитието (без имейли и телефони) като CSV за Excel / Google Sheets.
+$('exportBtn').onclick = async () => {
+  try {
+    const res = await post({ action: 'export' });
+    if (res.headers.get('content-type')?.includes('json')) return logout();
+    const a = el('a'); a.href = URL.createObjectURL(await res.blob()); a.download = 'chekirane-' + eventSlug + '.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch { show('warn', 'Няма интернет', 'Списъкът иска връзка. Опитайте пак.'); }
+};
 $('hallRefresh').onclick = loadHall;
+$('setupForm').onsubmit = async e => {
+  e.preventDefault();
+  $('setupBtn').disabled = true;
+  try {
+    const r = await api({ action: 'setup', tables: $('setTables').value, seats: $('setSeats').value });
+    if (r.status === 'pin') return logout();
+    $('hallInfo').textContent = r.status === 'ok' ? 'Запазено: ' + r.setup.tables + ' маси' + (r.setup.seats ? ' по ' + r.setup.seats + ' места.' : ', без лимит на местата.') : 'Маси: от 1 до 200. Места: от 0 до 100.';
+    document.activeElement?.blur(); loadHall();
+  } catch { $('hallInfo').textContent = 'Няма връзка. Опитайте пак.'; }
+  finally { $('setupBtn').disabled = false; }
+};
 addEventListener('hashchange', route);
 
 async function camera() {
@@ -348,7 +403,7 @@ function route() {
   clearInterval(hallTimer);
   if (!authed) { $('who').value = who || ''; return ($('who').value ? $('pin') : $('who')).focus(); }
   $('whoName').textContent = who;
-  $('sheetLink').href = localStorage.getItem('checkinSheet') || '#';
+  if (!$('eventSel').options.length) api({ action: 'events' }).then(r => r.status === 'pin' ? logout() : fillEvents(r)).catch(() => {});
   const view = location.hash === '#hall' ? 'hall' : 'scan';
   $('scan').hidden = view !== 'scan'; $('hall').hidden = view !== 'hall';
   for (const [id, v] of [['tabScan', 'scan'], ['tabHall', 'hall']])
