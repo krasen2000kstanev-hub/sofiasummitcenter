@@ -45,7 +45,11 @@
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   input { flex:1; min-width:0; font:600 18px system-ui,sans-serif; padding:14px; border-radius:12px; border:1px solid var(--line);
           background:var(--card); color:var(--text); width:100%; }
-  #code { font:600 22px/1 ui-monospace,Menlo,monospace; letter-spacing:.3em; text-transform:uppercase; }
+  .found { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .found li { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 8px 8px 12px; }
+  .found span { min-width:0; overflow-wrap:anywhere; }
+  .found small { color:var(--muted); }
+  .found button { padding:10px 14px; flex-shrink:0; }
   button { font:600 16px system-ui,sans-serif; padding:14px 18px; border-radius:12px; border:0; background:var(--brand); color:#06200f; cursor:pointer;
            transition: filter .15s; }
   button:hover { filter:brightness(1.1); }
@@ -107,16 +111,18 @@
     <div id="result" role="status" aria-live="polite">
       <div>
         <p id="rTitle">Насочете камерата към QR кода</p>
-        <p id="rText">Или въведете 4-те символа от билета отдолу.</p>
+        <p id="rText">Или въведете кода от билета или името отдолу.</p>
       </div>
       <div id="rTable" hidden><small>Маса</small><b></b></div>
     </div>
 
     <form id="codeForm">
-      <label class="sr" for="code">Код от билета</label>
-      <input id="code" name="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB23…" required>
+      <label class="sr" for="code">Код от билета или име</label>
+      <input id="code" name="code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AB23 или име…" required>
       <button id="checkBtn">Провери</button>
     </form>
+    <ul id="found" class="found" aria-label="Намерени по име"></ul>
+    <p id="queueNote" class="muted" aria-live="polite" hidden></p>
   </section>
 
   <section id="hall" class="wrap" aria-label="Подредба на залата" hidden>
@@ -140,10 +146,31 @@ const API = '';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+const hhmm = () => new Intl.DateTimeFormat('bg', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
 let pin = localStorage.getItem('checkinPin'), who = localStorage.getItem('checkinWho');
-let busy = false, last = '', lastAt = 0, hallTimer;
+let busy = false, last = '', lastAt = 0, hallTimer, wake;
 
-const api = async params => (await fetch(API + '?' + new URLSearchParams({ pin, by: who, ...params }))).json();
+// POST, за да не стоят ПИН и имена в адреса (логове, история).
+const api = async params => (await fetch(API, { method: 'POST', body: new URLSearchParams({ pin, by: who, ...params }) })).json();
+
+// Звук: iPhone не вибрира, затова тон. Браузърът пуска звук само след първо докосване.
+let audio;
+addEventListener('pointerdown', () => { audio = audio || new AudioContext(); audio.resume(); }, { passive: true });
+function beep(freqs) {
+  if (!audio || audio.state !== 'running') return;
+  freqs.forEach((f, n) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + n * 0.18;
+    o.frequency.value = f; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.16);
+  });
+}
+
+// Екранът да не заспива, докато сме на „Вход“.
+async function keepAwake() {
+  if (wake || $('scan').hidden || document.hidden) return;
+  try { wake = await navigator.wakeLock?.request('screen'); wake?.addEventListener('release', () => (wake = null)); } catch {}
+}
+document.addEventListener('visibilitychange', keepAwake);
 
 function setCount(c) {
   if (c && c.total) $('count').innerHTML = 'Дошли <b>' + Number(c.in) + '</b> / ' + Number(c.total);
@@ -155,8 +182,8 @@ function show(cls, title, text, table) {
   $('rText').textContent = text;
   $('rTable').hidden = !table;
   $('rTable').querySelector('b').textContent = table || '';
-  if (cls === 'bad' || cls === 'warn') navigator.vibrate?.([120, 60, 120]);
-  else if (cls === 'ok') navigator.vibrate?.(60);
+  if (cls === 'ok') { navigator.vibrate?.(60); beep([880]); }
+  if (cls === 'bad' || cls === 'warn') { navigator.vibrate?.([120, 60, 120]); beep([330, 330]); }
 }
 
 // Кодът е 4 символа; в QR-а пише „Код: AB23“.
@@ -169,24 +196,64 @@ function logout() {
   localStorage.removeItem('checkinPin'); pin = null; route();
 }
 
+// Без интернет: кодът се пази на телефона и се праща щом връзката се върне (с часа на идване).
+const queue = () => JSON.parse(localStorage.getItem('checkinQueue') || '[]');
+function saveQueue(q) {
+  localStorage.setItem('checkinQueue', JSON.stringify(q));
+  $('queueNote').hidden = !q.length;
+  $('queueNote').textContent = q.length + ' чекирания чакат интернет и ще се изпратят сами: ' + q.map(x => x.code).join(', ');
+}
+async function flush() {
+  for (const item of queue()) {
+    try { const r = await api({ code: item.code, at: item.at }); if (r.status === 'pin') return logout(); setCount(r.count); }
+    catch { return; } // още няма връзка
+    saveQueue(queue().filter(x => x.code !== item.code));
+  }
+}
+addEventListener('online', flush);
+setInterval(flush, 30000);
+
 async function check(code) {
   if (busy) return;
-  busy = true; $('checkBtn').disabled = true;
+  busy = true; $('checkBtn').disabled = true; $('found').replaceChildren();
   show('', 'Проверявам ' + code + '…', '');
   try {
     const r = await api({ code });
     setCount(r.count);
     ({
-      ok:        () => show('ok',   '✓ ' + r.name, 'Добре дошли! Заведете го до маса ' + r.table + '.', r.table),
+      ok:        () => show('ok',   '✓ ' + r.name, (r.company ? r.company + '. ' : '') + 'Заведете го до маса ' + r.table + '.', r.table),
       already:   () => show('warn', 'Вече е влязъл: ' + r.name, 'В ' + r.time + (r.by ? ', проверил ' + r.by : '') + '. Проверете дали е същият човек.', r.table),
-      otherdate: () => show('bad',  'Билет за друга дата', r.name + ' — билетът е за ' + r.date + '.'),
-      unknown:   () => show('bad',  'Няма такъв билет: ' + r.code, 'Проверете кода или потърсете името в таблицата.'),
+      otherdate: () => show('bad',  'Билет за друга дата', r.name + ': билетът е за ' + r.date + '.'),
+      unknown:   () => show('bad',  'Няма такъв билет: ' + r.code, 'Напишете името на човека в полето отдолу.'),
       pin:       logout,
+      locked:    () => show('bad', 'Твърде много грешни ПИН-ове', 'Изчакайте 10 минути и опитайте пак.'),
     }[r.status] || (() => show('bad', 'Неочакван отговор', 'Опитайте пак.')))();
   } catch {
-    show('warn', 'Няма връзка', 'Проверете интернета и опитайте пак.');
+    if (!queue().some(x => x.code === code)) saveQueue([...queue(), { code, at: hhmm() }]);
+    show('warn', 'Няма интернет: ' + code + ' е запазен', 'Пуснете човека. Ще се отбележи сам, щом има връзка. Масата ще видите в „Зала“.');
   } finally {
     busy = false; $('checkBtn').disabled = false;
+  }
+}
+
+async function findByName(q) {
+  $('checkBtn').disabled = true;
+  try {
+    const r = await api({ action: 'search', q });
+    if (r.status === 'pin') return logout();
+    const box = $('found'); box.replaceChildren();
+    if (!r.results.length) return show('bad', 'Няма „' + q + '“ за днес', 'Проверете името в таблицата.');
+    show('', 'Намерени: ' + r.results.length, 'Изберете човека, за да го чекирате.');
+    for (const p of r.results) {
+      const li = el('li'), info = el('span', p.name + ' ');
+      info.append(el('small', p.time ? 'вече влязъл в ' + p.time : p.code));
+      const b = el('button', 'Чекирай'); b.type = 'button'; b.onclick = () => check(p.code);
+      li.append(info, b); box.append(li);
+    }
+  } catch {
+    show('warn', 'Няма интернет', 'Търсенето по име иска връзка. Въведете кода от билета.');
+  } finally {
+    $('checkBtn').disabled = false;
   }
 }
 
@@ -198,13 +265,18 @@ async function loadHall() {
     setCount(r.count);
     const box = $('tables'); box.replaceChildren();
     $('hallInfo').textContent = r.tables.length
-      ? 'Обновено в ' + new Intl.DateTimeFormat('bg', { hour: '2-digit', minute: '2-digit' }).format(new Date()) + '. Обновява се сам на всеки 20 сек.'
+      ? 'Обновено в ' + hhmm() + '. Обновява се сам на всеки 20 сек.'
       : 'Още няма дошли. Масите ще се появят след първото чекиране.';
     for (const t of r.tables) {
       const card = el('article'); card.className = 'table';
       const h = el('h2', t.n === '?' ? 'Без маса' : 'Маса ' + t.n); h.append(el('span', t.people.length + ' души'));
       const ol = el('ol');
-      for (const p of t.people) { const li = el('li', p.name + ' '); li.append(el('small', p.time + (p.by ? ' · ' + p.by : ''))); ol.append(li); }
+      for (const p of t.people) {
+        const li = el('li', p.name + ' ');
+        li.append(el('small', [p.company, p.position].filter(Boolean).join(', ') || p.time));
+        li.title = 'Влязъл в ' + p.time + (p.by ? ', проверил ' + p.by : '');
+        ol.append(li);
+      }
       card.append(h, ol); box.append(card);
     }
   } catch {
@@ -216,10 +288,10 @@ async function loadHall() {
 
 $('codeForm').onsubmit = e => {
   e.preventDefault();
-  const c = codeFrom($('code').value);
-  if (!c) return show('bad', 'Кодът е 4 символа', 'Пример: AB23 (без 0, O, 1 и I).');
-  $('code').value = '';
-  check(c);
+  const text = $('code').value.trim(), c = codeFrom(text);
+  if (c) { $('code').value = ''; return check(c); }
+  if (text.length >= 2) return findByName(text);
+  show('bad', 'Твърде кратко', 'Въведете 4-те символа от билета (напр. AB23) или поне 2 букви от името.');
 };
 
 $('loginForm').onsubmit = async e => {
@@ -228,6 +300,7 @@ $('loginForm').onsubmit = async e => {
   $('loginBtn').disabled = true; $('loginErr').textContent = '';
   try {
     const r = await api({ action: 'login' });
+    if (r.status === 'locked') { pin = null; $('loginErr').textContent = 'Твърде много грешни опити. Изчакайте 10 минути.'; return; }
     if (r.status !== 'ok') { pin = null; $('loginErr').textContent = 'Грешен ПИН. Попитайте организатора.'; $('pin').focus(); return; }
     localStorage.setItem('checkinPin', pin); localStorage.setItem('checkinWho', who); localStorage.setItem('checkinSheet', r.sheet);
     setCount(r.count);
@@ -247,9 +320,11 @@ async function camera() {
   if ('BarcodeDetector' in window) {
     const bd = new BarcodeDetector({ formats: ['qr_code'] });
     detect = async v => (await bd.detect(v))[0]?.rawValue;
-  } else { // iPhone (Safari) няма BarcodeDetector — зареждаме jsQR
+  } else { // iPhone (Safari) няма BarcodeDetector — зареждаме jsQR (integrity: ако файлът бъде подменен, браузърът не го пуска)
     await new Promise((ok, fail) => { const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = ok; s.onerror = fail; document.head.append(s); });
+      s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+      s.integrity = 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx'; s.crossOrigin = 'anonymous';
+      s.onload = ok; s.onerror = fail; document.head.append(s); });
     const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
     detect = async v => { c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v, 0, 0);
       return jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data; };
@@ -278,7 +353,9 @@ function route() {
   $('scan').hidden = view !== 'scan'; $('hall').hidden = view !== 'hall';
   for (const [id, v] of [['tabScan', 'scan'], ['tabHall', 'hall']])
     v === view ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
+  saveQueue(queue()); flush();
   if (view === 'hall') { loadHall(); hallTimer = setInterval(loadHall, 20000); }
+  if (view === 'scan') keepAwake();
   if (view === 'scan' && !$('video').srcObject) camera().catch(() => {
     $('camMsg').textContent = 'Камерата не тръгна. Разрешете достъп до камерата или въвеждайте кода ръчно.';
   });
