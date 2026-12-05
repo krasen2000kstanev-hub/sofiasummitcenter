@@ -279,3 +279,13 @@ a:focus-visible,button:focus-visible,input[type=checkbox]:focus-visible,input[ty
 @media(max-width:980px){.guests-topline{flex-wrap:wrap;row-gap:12px}.guests-topline h2{max-width:100%}}
 @media(min-width:761px) and (max-width:980px){.register{grid-template-columns:minmax(0,1fr);gap:48px}.registration-form{min-width:0}}
 .hero-copy p.countdown{display:inline-flex!important;width:fit-content!important;max-width:100%!important;font-size:15px!important}
+
+/* ===== Гостите на вечерта ===== */
+.evening-guests h2{margin-bottom:36px}
+.evening-guests-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
+.evening-guest{margin:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#fff}
+.evening-guest img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%}
+.evening-guest-body{padding:18px 20px 22px}
+.evening-guest-role{margin:0 0 6px;color:#c4503d;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.evening-guest h3{margin:0 0 10px;font:600 24px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.03em}
+.evening-guest-body p:last-child{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
