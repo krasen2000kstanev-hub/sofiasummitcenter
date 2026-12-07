@@ -104,7 +104,6 @@ if (guestTrack) {
 const story = document.querySelector('[data-story]');
 const storyVideo = story?.querySelector('.story-video');
 const storyCards = [...document.querySelectorAll('[data-story-card]')];
-const hero = document.querySelector('.hero');
 const guestsSection = document.querySelector('.guests');
 const revealGuests = () => {
   if (!guestsSection) return;
@@ -118,23 +117,6 @@ if (guestsSection) {
   revealGuests();
   window.addEventListener('hashchange', revealGuests);
   window.addEventListener('scroll', revealGuests, {passive:true});
-}
-const heroPhotos = [
-  'assets/hero/hero-01.jpg', 'assets/hero/hero-11.jpg',
-  'assets/hero/hero-02.jpg', 'assets/hero/hero-12.jpg',
-  'assets/hero/hero-03.jpg', 'assets/hero/hero-13.jpg',
-  'assets/hero/hero-04.jpg', 'assets/hero/hero-14.jpg',
-  'assets/hero/hero-07.jpg', 'assets/hero/hero-08.jpg',
-  'assets/hero/hero-09.jpg', 'assets/hero/hero-10.jpg',
-  'assets/hero/hero-15.jpg'
-];
-if (hero) {
-  let heroIndex = 0;
-  hero.style.setProperty('--hero-photo', `url("${heroPhotos[0]}")`);
-  window.setInterval(() => {
-    heroIndex = (heroIndex + 1) % heroPhotos.length;
-    hero.style.setProperty('--hero-photo', `url("${heroPhotos[heroIndex]}")`);
-  }, 5000);
 }
 let storyFrame = 0;
 const updateStory = () => {
