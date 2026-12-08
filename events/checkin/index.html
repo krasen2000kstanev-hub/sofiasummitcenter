@@ -73,6 +73,13 @@
   .setup small { grid-column:1 / -1; }
   .table.full { border-color:var(--warn); }
   .table:has(ol:empty) { opacity:.6; }
+  .people { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+  .people li { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px; min-width:0; }
+  .people li > span { min-width:0; overflow-wrap:anywhere; }
+  .people small { color:var(--muted); }
+  .people b { flex-shrink:0; font-variant-numeric:tabular-nums; font-size:14px; text-align:right; }
+  .people li.in { border-color:var(--ok); }
+  .people li.in b { color:var(--brand); }
   .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   footer { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--muted); font-size:14px; }
   footer button { padding:8px 12px; font-size:14px; }
@@ -107,7 +114,7 @@
   <nav aria-label="Изгледи">
     <a href="#scan" id="tabScan">Вход</a>
     <a href="#hall" id="tabHall">Зала</a>
-    <button id="exportBtn" type="button">Списък ↓</button>
+    <a href="#list" id="tabList">Списък</a>
   </nav>
 
   <section id="scan" class="wrap" aria-label="Сканиране">
@@ -146,6 +153,16 @@
       <small class="muted">0 места = без ограничение. Вече седналите остават по местата си.</small>
     </form>
     <div class="tables" id="tables"></div>
+  </section>
+
+  <section id="list" class="wrap" aria-label="Списък на събитието" hidden>
+    <div class="row">
+      <p class="muted" id="listInfo" aria-live="polite">Зареждам…</p>
+      <button class="ghost" id="exportBtn" type="button">CSV ↓</button>
+    </div>
+    <label class="sr" for="listFilter">Търси в списъка</label>
+    <input id="listFilter" type="search" autocomplete="off" placeholder="Търси по име, фирма или код…">
+    <ul id="people" class="people"></ul>
   </section>
 
   <footer>
@@ -339,13 +356,42 @@ function fillEvents(r) {
   sel.value = eventSlug; localStorage.setItem('checkinEvent', eventSlug);
   $('count').textContent = '';
   if (!$('hall').hidden) loadHall();
+  if (!$('list').hidden) loadList();
 }
 $('eventSel').onchange = e => {
   eventSlug = e.target.value; localStorage.setItem('checkinEvent', eventSlug);
   $('count').textContent = ''; $('found').replaceChildren();
   show('', 'Насочете камерата към QR кода', 'Или въведете кода от билета или името отдолу.');
   if (!$('hall').hidden) loadHall();
+  if (!$('list').hidden) { listRows = []; renderList(); loadList(); }
 };
+
+// Списък на събитието на екрана: същите данни като CSV-то (без имейли), обновява се сам на 15 сек.
+let listRows = [];
+const parseCsv = s => s.replace(/^\ufeff/, '').split('\n').map(l => [...l.matchAll(/"((?:[^"]|"")*)"/g)].map(m => m[1].replace(/""/g, '"')));
+async function loadList() {
+  try {
+    const res = await post({ action: 'export' });
+    if (res.headers.get('content-type')?.includes('json')) return logout();
+    listRows = parseCsv(await res.text()).slice(1).filter(r => r.length >= 6);
+    const n = listRows.filter(r => r[3]).length;
+    $('listInfo').textContent = 'Дошли ' + n + ' от ' + listRows.length + ' · обновено в ' + hhmm() + ', обновява се само.';
+    setCount({ in: n, total: listRows.length });
+    renderList();
+  } catch { $('listInfo').textContent = 'Няма връзка. Опитвам пак след малко…'; }
+}
+function renderList() {
+  const q = $('listFilter').value.trim().toLocaleLowerCase('bg');
+  const rows = listRows.filter(r => !q || r.slice(0, 3).join(' ').toLocaleLowerCase('bg').includes(q));
+  $('people').replaceChildren(...rows.map(([name, org, code, time, by, table]) => {
+    const li = el('li'); li.className = time ? 'in' : '';
+    const s = el('span', name + ' '); s.append(el('small', [org, code].filter(Boolean).join(' · ')));
+    li.append(s, el('b', time ? time + (table ? ' · маса ' + table : '') : '—'));
+    if (by) li.title = 'Проверил ' + by;
+    return li;
+  }));
+}
+$('listFilter').oninput = renderList;
 
 // Списък на събитието (без имейли и телефони) като CSV за Excel / Google Sheets.
 $('exportBtn').onclick = async () => {
@@ -404,12 +450,13 @@ function route() {
   if (!authed) { $('who').value = who || ''; return ($('who').value ? $('pin') : $('who')).focus(); }
   $('whoName').textContent = who;
   if (!$('eventSel').options.length) api({ action: 'events' }).then(r => r.status === 'pin' ? logout() : fillEvents(r)).catch(() => {});
-  const view = location.hash === '#hall' ? 'hall' : 'scan';
-  $('scan').hidden = view !== 'scan'; $('hall').hidden = view !== 'hall';
-  for (const [id, v] of [['tabScan', 'scan'], ['tabHall', 'hall']])
+  const view = ['#hall', '#list'].includes(location.hash) ? location.hash.slice(1) : 'scan';
+  $('scan').hidden = view !== 'scan'; $('hall').hidden = view !== 'hall'; $('list').hidden = view !== 'list';
+  for (const [id, v] of [['tabScan', 'scan'], ['tabHall', 'hall'], ['tabList', 'list']])
     v === view ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
   saveQueue(queue()); flush();
   if (view === 'hall') { loadHall(); hallTimer = setInterval(loadHall, 20000); }
+  if (view === 'list') { loadList(); hallTimer = setInterval(loadList, 15000); }
   if (view === 'scan') keepAwake();
   if (view === 'scan' && !$('video').srcObject) camera().catch(() => {
     $('camMsg').textContent = 'Камерата не тръгна. Разрешете достъп до камерата или въвеждайте кода ръчно.';
