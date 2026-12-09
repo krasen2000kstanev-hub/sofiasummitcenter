@@ -57,6 +57,9 @@
   #name { font-size:clamp(34px,7vw,112px); font-weight:800; line-height:1.05; overflow-wrap:anywhere; max-width:100%; min-height:1.1em; text-wrap:balance; }
   #org { font-size:clamp(18px,2.6vw,38px); color:var(--muted); min-height:1.3em; overflow-wrap:anywhere; }
   #name.spin { color:var(--muted); }
+  #name.many { font-size:clamp(24px,3.6vw,60px); display:flex; flex-direction:column; gap:.35em; }
+  #name.many small { display:block; font-size:.45em; color:var(--muted); font-weight:600; }
+  .back { float:right; margin-left:8px; font-size:13px; padding:4px 10px; border-radius:8px; }
   #name.win { color:var(--text); animation:pop .6s cubic-bezier(.2,1.6,.4,1); text-shadow:0 0 40px rgba(34,197,94,.45); }
   @keyframes pop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
   .actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
@@ -121,6 +124,7 @@
     <div class="card">
       <h2>Печеливши (<span id="winCount" class="num">0</span>)</h2>
       <div id="winList"><p class="note">Още няма.</p></div>
+      <p class="note" id="outInfo" hidden><span></span> <button type="button" class="back" id="backAll">Върни ги</button></p>
       <div class="row controls">
         <button type="button" id="saveBtn">Свали списъка</button>
         <button type="button" id="resetBtn">Нова томбола</button>
@@ -137,6 +141,7 @@
     <div id="org"></div>
     <div class="actions">
       <button class="primary" type="button" id="drawBtn" disabled>Изтегли</button>
+      <button class="primary" type="button" id="allBtn" hidden>Изтегли всички</button>
       <span id="after" class="actions" hidden>
         <button type="button" id="absentBtn">Няма го в залата, тегли пак</button>
         <button type="button" id="skipBtn">Не може за тази награда, тегли пак</button>
@@ -155,7 +160,7 @@ const el = (tag, text) => { const e = document.createElement(tag); if (text != n
 // ПИН-ът и името идват от „Чекиране“ (същият сайт). Тук не се пита и не се пази нищо ново.
 const pin = localStorage.getItem('checkinPin'), who = localStorage.getItem('checkinWho');
 let eventSlug = localStorage.getItem('checkinEvent') || '';
-let people = [], drawing = false, last = null, state;
+let people = [], drawing = false, last = null, batch = null, state;
 
 const post = params => fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin, by: who, event: eventSlug, ...params }) });
 const parseCsv = s => s.replace(/^﻿/, '').split('\n').map(l => [...l.matchAll(/"((?:[^"]|"")*)"/g)].map(m => m[1].replace(/""/g, '"')));
@@ -242,9 +247,14 @@ function update() {
   const full = active && wonFor(active.id) >= active.count;
   $('pool').textContent = people.length ? 'В играта: ' + n : '';
   $('prizeShow').textContent = active ? active.name : 'Добавете награда';
-  const won = active ? wonFor(active.id) : 0, onScreen = active && last && last.prize === active.id && !drawing;
-  $('step').textContent = !active ? '' : onScreen ? 'Печеливш ' + won + ' от ' + active.count : full ? 'Всички ' + active.count + ' са изтеглени' : 'Печеливш ' + (won + 1) + ' от ' + active.count;
-  $('drawBtn').disabled = drawing || !active || full || !n;
+  const won = active ? wonFor(active.id) : 0, onScreen = active && batch && batch.prize === active.id && !drawing;
+  $('step').textContent = !active ? '' : onScreen ? (batch.n > 1 ? 'Печеливши ' + (won - batch.n + 1) + '–' + won : 'Печеливш ' + won) + ' от ' + active.count
+    : full ? 'Всички ' + active.count + ' са изтеглени' : 'Печеливш ' + (won + 1) + ' от ' + active.count;
+  $('drawBtn').disabled = $('allBtn').disabled = drawing || !active || full || !n;
+  const many = active ? Math.min(active.count - won, n) : 0;
+  $('allBtn').hidden = many < 2; $('allBtn').textContent = 'Изтегли всички (' + many + ')';
+  const out = state.absent.length + Object.values(state.skip).flat().length;
+  $('outInfo').hidden = !out; $('outInfo').firstChild.textContent = 'Изключени с „Няма го“ или „Не може“: ' + out + '.';
   $('msg').textContent = drawing ? '' : !people.length ? '' : !active ? 'Добавете награда отляво.' : full ? 'Изберете следващата награда отляво.' : !n ? 'Няма кой да участва с тези филтри.' : '';
   renderPrizes(); renderWinners();
 }
@@ -289,7 +299,11 @@ function renderWinners() {
   if (!ids.length) { const p = el('p', 'Още няма.'); p.className = 'note'; return $('winList').replaceChildren(p); }
   $('winList').replaceChildren(...ids.map(id => {
     const list = state.winners.filter(w => w.prize === id), g = el('div'); g.className = 'group';
-    const ol = el('ol'); ol.append(...list.map(w => { const li = el('li', w.name); if (w.org) li.append(el('small', w.org)); return li; }));
+    const ol = el('ol'); ol.append(...list.map(w => {
+      const li = el('li'), b = el('button', 'Върни'); b.type = 'button'; b.className = 'back controls'; b.setAttribute('aria-label', 'Върни ' + w.name + ' в играта');
+      b.onclick = () => { if (drawing) return; state.winners = state.winners.filter(x => x !== w); if (last?.key === w.key) { last = null; $('after').hidden = true; } batch = null; save(); update(); };
+      li.append(b, w.name); if (w.org) li.append(el('small', w.org)); return li;
+    }));
     g.append(el('h3', prizeOf(id)?.name || list[0].prizeName), ol); return g;
   }));
 }
@@ -305,27 +319,39 @@ $('addPrize').onclick = () => {
 const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }; // ponytail: модулът дава нищожно отклонение при n << 2^32
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function draw() {
+// k = колко печеливши наведнъж (бутонът „Изтегли всички“ тегли всички оставащи за наградата).
+async function draw(k = 1) {
   if (drawing) return;
-  drawing = true; $('after').hidden = true; $('drawBtn').textContent = 'Тегля…'; update();
+  drawing = true; batch = null; $('after').hidden = true; $('drawBtn').textContent = 'Тегля…'; update();
   await loadPeople(); // най-новите чекирани влизат в играта
   const active = prizeOf(state.active), p = pool();
   if (!active || wonFor(active.id) >= active.count || !p.length) { drawing = false; $('drawBtn').textContent = 'Изтегли'; return update(); }
-  const winner = p[rand(p.length)], nameEl = $('name');
+  k = Math.min(k, active.count - wonFor(active.id), p.length);
+  const left = [...p], picked = Array.from({ length: k }, () => left.splice(rand(left.length), 1)[0]);
+  const winner = picked[0], nameEl = $('name');
   // Имената се въртят все по-бавно, после спират на печелившия.
   for (let t = 0, delay = 40; !calm() && p.length > 1 && t < 4200; t += delay, delay *= 1.07) {
     const x = p[rand(p.length)];
     nameEl.className = 'spin'; nameEl.textContent = x.name; $('org').textContent = x.org;
     await sleep(delay);
   }
-  nameEl.textContent = winner.name; $('org').textContent = winner.org;
-  nameEl.className = ''; void nameEl.offsetWidth; nameEl.className = 'win';
-  last = { key: winner.key, name: winner.name, org: winner.org, prize: active.id, prizeName: active.name };
-  state.winners.push(last); save();
+  const wins = picked.map(x => ({ key: x.key, name: x.name, org: x.org, prize: active.id, prizeName: active.name }));
+  nameEl.className = '';
+  if (k === 1) { nameEl.textContent = winner.name; $('org').textContent = winner.org; }
+  else {
+    nameEl.replaceChildren(...wins.map(w => { const d = el('div', w.name); if (w.org) d.append(el('small', w.org)); return d; }));
+    $('org').textContent = '';
+  }
+  void nameEl.offsetWidth; nameEl.className = k === 1 ? 'win' : 'win many';
+  state.winners.push(...wins); save();
+  last = k === 1 ? wins[0] : null; batch = { prize: active.id, n: k };
   confetti();
-  drawing = false; $('drawBtn').textContent = 'Изтегли'; $('after').hidden = false; update();
+  drawing = false; $('drawBtn').textContent = 'Изтегли'; $('after').hidden = k !== 1; update();
 }
-$('drawBtn').onclick = draw;
+$('drawBtn').onclick = () => draw(1);
+$('allBtn').onclick = () => draw(99);
+// Изключените с „Няма го“ / „Не може“ се връщат в играта.
+$('backAll').onclick = () => { state.absent = []; state.skip = {}; save(); update(); };
 // Печелившият го няма: не печели и не участва повече; теглим пак за същата награда.
 $('absentBtn').onclick = () => {
   if (!last || drawing) return;
@@ -373,7 +399,7 @@ $('saveBtn').onclick = () => {
 };
 $('resetBtn').onclick = () => {
   if (!confirm('Да изчистя ли печелившите за това събитие? Наградите остават, всички отново ще участват.')) return;
-  state.winners = []; state.absent = []; state.skip = {}; last = null; save(); $('after').hidden = true;
+  state.winners = []; state.absent = []; state.skip = {}; last = null; batch = null; save(); $('after').hidden = true;
   $('name').className = ''; $('name').textContent = 'Готови ли сте?'; $('org').textContent = ''; update();
 };
 
@@ -395,7 +421,7 @@ async function start() {
 }
 $('eventSel').onchange = e => {
   eventSlug = e.target.value; localStorage.setItem('checkinEvent', eventSlug);
-  people = []; last = null; $('after').hidden = true; loadState(); update(); loadPeople();
+  people = []; last = null; batch = null; $('after').hidden = true; loadState(); update(); loadPeople();
 };
 setInterval(() => { if (!drawing && !document.hidden && pin) loadPeople(); }, 30000);
 start();
