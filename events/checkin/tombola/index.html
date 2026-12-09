@@ -303,6 +303,8 @@ function renderWinners() {
       // „Върни“ = пак в играта; „Махни“ = вън от томболата изобщо. И в двата случая мястото за наградата се освобождава.
       const li = el('li'), drop = out => () => {
         if (drawing) return; state.winners = state.winners.filter(x => x !== w); if (out) state.absent.push(w.key);
+        // Ако е на екрана, чистим сцената, за да не стои името му като печеливш.
+        if ($('name').textContent.includes(w.name)) { $('name').className = ''; $('name').textContent = 'Готови ли сте?'; $('org').textContent = ''; }
         if (last?.key === w.key) { last = null; $('after').hidden = true; } batch = null; save(); update();
       };
       const b = el('button', 'Върни'); b.type = 'button'; b.className = 'back'; b.setAttribute('aria-label', 'Върни ' + w.name + ' в играта'); b.onclick = drop(false);
