@@ -30,7 +30,7 @@ const today = new Date().toISOString().slice(0, 10);
 async function setup() {
   const env = { DB: makeDb(), CHECKIN_PIN: '4321' };
   env.DB.raw.exec((await readFile(new URL('../schema.sql', import.meta.url), 'utf8')).replace('  organization TEXT,\n', ''));
-  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
+  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   return env;
 }
 const call = async (env, path, body, isAdmin = false) => {
@@ -104,4 +104,17 @@ test('след 30 грешни ПИН-а спира и за верния', async
   const env = await setup();
   for (let i = 0; i < 30; i++) await call(env, '/api/checkin', { pin: String(i) });
   assert.equal((await call(env, '/api/checkin', { pin: '4321', action: 'events' })).status, 'locked');
+});
+
+test('томбола: записва се на сървъра, по-старо записване не затрива по-новото', async () => {
+  const env = await setup();
+  assert.deepEqual(await staff(env, { action: 'tombola-get' }), { status: 'ok', state: null, at: 0 });
+  const st = { prizes: [{ id: 1, name: 'Книга', count: 2 }], winners: [{ key: 'AB23', name: 'Мария Тестова', prize: 1 }], absent: [] };
+  assert.deepEqual((await staff(env, { action: 'tombola-save', state: st, at: 2000 })).state, st);
+  await staff(env, { action: 'tombola-save', state: { ...st, winners: [] }, at: 1000 });
+  const got = await staff(env, { action: 'tombola-get' });
+  assert.equal(got.state.winners[0].name, 'Мария Тестова');
+  assert.equal(got.at, 2000);
+  assert.equal((await staff(env, { action: 'tombola-save', state: 'x' })).status, 'invalid');
+  assert.equal((await call(env, '/api/checkin', { pin: 'грешен', event: ev, action: 'tombola-get' })).status, 'pin');
 });

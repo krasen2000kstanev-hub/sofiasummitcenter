@@ -165,7 +165,7 @@ let people = [], drawing = false, last = null, batch = null, state;
 const post = params => fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin, by: who, event: eventSlug, ...params }) });
 const parseCsv = s => s.replace(/^﻿/, '').split('\n').map(l => [...l.matchAll(/"((?:[^"]|"")*)"/g)].map(m => m[1].replace(/""/g, '"')));
 
-// ---------- състояние по събитие (само в този браузър) ----------
+// ---------- състояние по събитие: в браузъра и на сървъра, за да се вижда от всяко устройство ----------
 const KEY = () => 'tombola:' + eventSlug;
 // Наградите на Bulgarian HR Network (коледната вечер, декември 2026): име, брой, дарители (през запетая).
 // Зареждат се сами за HR събитие, ако там още няма въведени награди.
@@ -188,10 +188,31 @@ const isHr = () => /(^|[^a-z])hr([^a-z]|$)/i.test(eventSlug + ' ' + (eventNames[
 function loadState() {
   state = JSON.parse(localStorage.getItem(KEY()) || 'null') || { prizes: [{ id: 1, name: 'Награда 1', count: 3 }], active: 1, winners: [], absent: [] };
   state.skip ||= {};
+  // Стар запис без час, но с печеливши: часът е 1, за да се качи на сървъра, ако там няма нищо.
+  if (!state.at && state.winners.length) state.at = 1;
   const untouched = state.prizes.length === 1 && state.prizes[0].name === 'Награда 1' && !state.prizes[0].donor && !state.winners.length;
-  if (untouched && isHr()) { state.prizes = HR_PRIZES.map(p => ({ ...p })); state.active = 1; save(); }
+  if (untouched && isHr()) { state.prizes = HR_PRIZES.map(p => ({ ...p })); state.active = 1; save(false); }
 }
-const save = () => localStorage.setItem(KEY(), JSON.stringify(state));
+// touch = истинска промяна: нов час и качване. Наградите по подразбиране не се качват, за да не затрият чужди печеливши.
+const save = (touch = true) => {
+  if (touch) state.at = Date.now();
+  localStorage.setItem(KEY(), JSON.stringify(state));
+  if (touch) push();
+};
+const push = () => post({ action: 'tombola-save', state, at: state.at }).catch(() => {});
+// По-новото печели: друго устройство е теглило → взимаме неговото; тук има по-ново → качваме го.
+// ponytail: цялото състояние, последното записване печели; ако две устройства теглят едновременно, едното губи.
+async function sync() {
+  const slug = eventSlug;
+  try {
+    const r = await (await post({ action: 'tombola-get' })).json();
+    if (r.status !== 'ok' || slug !== eventSlug) return;
+    if (r.at > (state.at || 0) && r.state && !drawing) {
+      state = r.state; state.skip ||= {}; state.at = r.at; localStorage.setItem(KEY(), JSON.stringify(state));
+      last = null; batch = null; $('after').hidden = true; update();
+    } else if ((state.at || 0) > r.at) push();
+  } catch { /* старият сървър или няма връзка: опитваме пак след 30 секунди */ }
+}
 const prizeOf = id => state.prizes.find(p => p.id === id);
 const wonFor = id => state.winners.filter(w => w.prize === id).length;
 
@@ -424,13 +445,13 @@ async function start() {
     eventSlug = [...sel.options].some(o => o.value === eventSlug) ? eventSlug : r.current || sel.options[0]?.value || '';
     sel.value = eventSlug;
   } catch { $('listInfo').textContent = 'Няма връзка. Проверете интернета.'; }
-  loadState(); update(); loadPeople();
+  loadState(); update(); loadPeople(); sync();
 }
 $('eventSel').onchange = e => {
   eventSlug = e.target.value; localStorage.setItem('checkinEvent', eventSlug);
-  people = []; last = null; batch = null; $('after').hidden = true; loadState(); update(); loadPeople();
+  people = []; last = null; batch = null; $('after').hidden = true; loadState(); update(); loadPeople(); sync();
 };
-setInterval(() => { if (!drawing && !document.hidden && pin) loadPeople(); }, 30000);
+setInterval(() => { if (!drawing && !document.hidden && pin) { loadPeople(); sync(); } }, 30000);
 start();
 </script>
 </body>

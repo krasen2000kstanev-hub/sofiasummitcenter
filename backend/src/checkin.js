@@ -142,6 +142,20 @@ async function importTickets(env, body) {
   return [200, result];
 }
 
+/** Томбола: цялото състояние (награди, печеливши, извадени) на събитието като JSON. at = кога е променено в браузъра. */
+async function tombolaGet(env, body) {
+  const row = await env.DB.prepare('SELECT state, updated_at FROM tombola WHERE event_slug = ?').bind(clean(body.event, 120)).first();
+  return { status: 'ok', state: row ? JSON.parse(row.state) : null, at: row?.updated_at || 0 };
+}
+async function tombolaSave(env, body) {
+  const state = JSON.stringify(body.state ?? null), at = Math.trunc(Number(body.at)) || Date.now();
+  if (!body.state || typeof body.state !== 'object' || state.length > 200000) return { status: 'invalid' };
+  // По-старо записване (бавна мрежа, друго устройство) не затрива по-новото.
+  await env.DB.prepare('INSERT INTO tombola (event_slug, state, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(event_slug) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at, updated_by = excluded.updated_by WHERE excluded.updated_at >= tombola.updated_at')
+    .bind(clean(body.event, 120), state, at, clean(body.by, 40)).run();
+  return tombolaGet(env, body);
+}
+
 export async function handleCheckin(request, env, url, headers, isAdmin) {
   if (request.method !== 'POST' || !url.pathname.startsWith('/api/checkin')) return null;
   const body = await request.json().catch(() => ({}));
@@ -154,7 +168,7 @@ export async function handleCheckin(request, env, url, headers, isAdmin) {
   const auth = await pinCheck(env, body.pin);
   if (auth !== 'ok') return json({ status: auth }, 200, headers);
   if (body.action === 'export') return exportCsv(env, body, headers);
-  const action = { events, hall, setup, search, check }[body.action || 'check'];
+  const action = { events, hall, setup, search, check, 'tombola-get': tombolaGet, 'tombola-save': tombolaSave }[body.action || 'check'];
   if (!action) return json({ error: 'Unknown action' }, 400, headers);
   return json(await action(env, body), 200, headers);
 }
