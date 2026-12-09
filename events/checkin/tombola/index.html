@@ -254,7 +254,7 @@ function update() {
   const many = active ? Math.min(active.count - won, n) : 0;
   $('allBtn').hidden = many < 2; $('allBtn').textContent = 'Изтегли всички (' + many + ')';
   const out = state.absent.length + Object.values(state.skip).flat().length;
-  $('outInfo').hidden = !out; $('outInfo').firstChild.textContent = 'Изключени с „Няма го“ или „Не може“: ' + out + '.';
+  $('outInfo').hidden = !out; $('outInfo').firstChild.textContent = 'Извадени с „Махни“, „Няма го“ или „Не може“: ' + out + '.';
   $('msg').textContent = drawing ? '' : !people.length ? '' : !active ? 'Добавете награда отляво.' : full ? 'Изберете следващата награда отляво.' : !n ? 'Няма кой да участва с тези филтри.' : '';
   renderPrizes(); renderWinners();
 }
@@ -300,9 +300,14 @@ function renderWinners() {
   $('winList').replaceChildren(...ids.map(id => {
     const list = state.winners.filter(w => w.prize === id), g = el('div'); g.className = 'group';
     const ol = el('ol'); ol.append(...list.map(w => {
-      const li = el('li'), b = el('button', 'Върни'); b.type = 'button'; b.className = 'back controls'; b.setAttribute('aria-label', 'Върни ' + w.name + ' в играта');
-      b.onclick = () => { if (drawing) return; state.winners = state.winners.filter(x => x !== w); if (last?.key === w.key) { last = null; $('after').hidden = true; } batch = null; save(); update(); };
-      li.append(b, w.name); if (w.org) li.append(el('small', w.org)); return li;
+      // „Върни“ = пак в играта; „Махни“ = вън от томболата изобщо. И в двата случая мястото за наградата се освобождава.
+      const li = el('li'), drop = out => () => {
+        if (drawing) return; state.winners = state.winners.filter(x => x !== w); if (out) state.absent.push(w.key);
+        if (last?.key === w.key) { last = null; $('after').hidden = true; } batch = null; save(); update();
+      };
+      const b = el('button', 'Върни'); b.type = 'button'; b.className = 'back'; b.setAttribute('aria-label', 'Върни ' + w.name + ' в играта'); b.onclick = drop(false);
+      const x = el('button', 'Махни'); x.type = 'button'; x.className = 'back'; x.setAttribute('aria-label', 'Махни ' + w.name + ' от томболата'); x.onclick = drop(true);
+      li.append(x, b, w.name); if (w.org) li.append(el('small', w.org)); return li;
     }));
     g.append(el('h3', prizeOf(id)?.name || list[0].prizeName), ol); return g;
   }));
