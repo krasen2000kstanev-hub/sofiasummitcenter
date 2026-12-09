@@ -9,6 +9,7 @@
 <style>
   :root { color-scheme: dark; --bg:#0b0f0c; --card:#151b17; --line:#26302a; --text:#eef3ef; --muted:#9aa69e; --brand:#22c55e; --warn:#e0a526; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; }
   body { min-height:100dvh; overflow-x:hidden; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
          padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
@@ -105,7 +106,7 @@
       <ul class="prizes" id="prizes"></ul>
       <button type="button" id="addPrize">+ Добави награда</button>
       <datalist id="donors"></datalist>
-      <p class="note">Отбележете наградата, за която теглите. Всеки печели най-много веднъж. Дарителят (фирма или име) не може да спечели собствената си награда. Полът се познава по името; ако сгреши, натиснете „Не може за тази награда“.</p>
+      <p class="note">Отбележете наградата, за която теглите. Всеки печели най-много веднъж. Дарителите (фирми или имена, през запетая) не могат да спечелят собствената си награда. Полът се познава по името; ако сгреши, натиснете „Не може за тази награда“.</p>
     </div>
 
     <div class="card controls">
@@ -161,9 +162,29 @@ const parseCsv = s => s.replace(/^﻿/, '').split('\n').map(l => [...l.matchAll(
 
 // ---------- състояние по събитие (само в този браузър) ----------
 const KEY = () => 'tombola:' + eventSlug;
+// Наградите на Bulgarian HR Network (коледната вечер, декември 2026): име, брой, дарители (през запетая).
+// Зареждат се сами за HR събитие, ако там още няма въведени награди.
+const HR_PRIZES = [
+  ['Абонамент за AZAVAZA', 2, 'Владимир Лалов, Радослав Илиев, AZAVAZA'],
+  ['Участие в семинар по радиестезия', 3, 'Гочо Гочев'],
+  ['Астрологична прогноза за 2027 г.', 3, 'Дани Ангелова'],
+  ['Нумерологична прогноза', 2, 'Илияна Петрова, Илейн'],
+  ['Ваучер от „Астрология и отвъд“', 3, 'Кирил Горанов, Йоан-Джо Иванов, Астрология и отвъд, Astrology & Beyond'],
+  ['Семинар на „Астрология и отвъд“', 3, 'Кирил Горанов, Йоан-Джо Иванов, Астрология и отвъд, Astrology & Beyond'],
+  ['Корпоративна консултация: астрология и Human Design', 3, 'Кирил Горанов, Йоан-Джо Иванов, Астрология и отвъд, Astrology & Beyond'],
+  ['Книга „Повест за Благата вест“', 1, 'Кирил Груев, Хармонт'],
+  ['Лекция за метастратегическото мислене', 1, 'Кирил Груев, Хармонт'],
+  ['50% отстъпка за астропсихологична консултация', 1, 'Кирил Груев, Хармонт'],
+  ['Ваучер за Таро', 2, 'Кристина'],
+  ['Годишен хороскоп за 2027 г.', 1, 'Николай Добренов, Astrospace'],
+].map(([name, count, donor], i) => ({ id: i + 1, name, count, donor }));
+let eventNames = {};
+const isHr = () => /(^|[^a-z])hr([^a-z]|$)/i.test(eventSlug + ' ' + (eventNames[eventSlug] || ''));
 function loadState() {
   state = JSON.parse(localStorage.getItem(KEY()) || 'null') || { prizes: [{ id: 1, name: 'Награда 1', count: 3 }], active: 1, winners: [], absent: [] };
   state.skip ||= {};
+  const untouched = state.prizes.length === 1 && state.prizes[0].name === 'Награда 1' && !state.prizes[0].donor && !state.winners.length;
+  if (untouched && isHr()) { state.prizes = HR_PRIZES.map(p => ({ ...p })); state.active = 1; save(); }
 }
 const save = () => localStorage.setItem(KEY(), JSON.stringify(state));
 const prizeOf = id => state.prizes.find(p => p.id === id);
@@ -209,10 +230,10 @@ const lc = s => String(s || '').trim().toLocaleLowerCase('bg');
 
 function pool(prize = prizeOf(state.active)) {
   const done = new Set([...state.winners.map(w => w.key), ...state.absent, ...(prize ? state.skip[prize.id] || [] : [])]);
-  const onlyIn = $('present').checked, org = $('orgSel').value, table = $('tableSel').value, donor = lc(prize?.donor);
+  const onlyIn = $('present').checked, org = $('orgSel').value, table = $('tableSel').value, donors = lc(prize?.donor).split(',').map(s => s.trim()).filter(Boolean);
   return people.filter(p => !done.has(p.key) && (!onlyIn || p.time) && (!org || p.org === org) && (!table || p.table === table)
     && (!prize?.who || isWoman(p.name) === (prize.who === 'f'))
-    && (!donor || (lc(p.org) !== donor && lc(p.name) !== donor)));
+    && !donors.includes(lc(p.org)) && !donors.includes(lc(p.name)));
 }
 
 // ---------- изглед ----------
@@ -365,6 +386,7 @@ async function start() {
     const r = await (await post({ action: 'events' })).json();
     if (r.status !== 'ok') return gate();
     const sel = $('eventSel');
+    eventNames = Object.fromEntries((r.events || []).map(e => [e.slug, e.name]));
     sel.replaceChildren(...(r.events || []).map(e => new Option(e.date + ' · ' + e.name + ' (' + e.total + ')', e.slug)));
     eventSlug = [...sel.options].some(o => o.value === eventSlug) ? eventSlug : r.current || sel.options[0]?.value || '';
     sel.value = eventSlug;
