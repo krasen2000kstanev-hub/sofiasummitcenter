@@ -43,6 +43,8 @@
   .prize .x { padding:10px 12px; background:none; color:var(--muted); }
   .prize .x:hover { color:var(--text); }
   .prize small { grid-column:2 / -1; color:var(--muted); font-size:13px; }
+  .prize .opts { grid-column:2 / -1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:6px; }
+  .prize .opts select, .prize .opts input { font-size:14px; padding:8px 10px; }
   #addPrize { width:100%; margin-top:8px; font-size:15px; }
 
   /* Сцена */
@@ -102,7 +104,8 @@
       <h2>Награди</h2>
       <ul class="prizes" id="prizes"></ul>
       <button type="button" id="addPrize">+ Добави награда</button>
-      <p class="note">Отбележете наградата, за която теглите. Всеки печели най-много веднъж.</p>
+      <datalist id="donors"></datalist>
+      <p class="note">Отбележете наградата, за която теглите. Всеки печели най-много веднъж. Дарителят (фирма или име) не може да спечели собствената си награда. Полът се познава по името; ако сгреши, натиснете „Не може за тази награда“.</p>
     </div>
 
     <div class="card controls">
@@ -133,7 +136,10 @@
     <div id="org"></div>
     <div class="actions">
       <button class="primary" type="button" id="drawBtn" disabled>Изтегли</button>
-      <button type="button" id="absentBtn" hidden>Няма го в залата, тегли пак</button>
+      <span id="after" class="actions" hidden>
+        <button type="button" id="absentBtn">Няма го в залата, тегли пак</button>
+        <button type="button" id="skipBtn">Не може за тази награда, тегли пак</button>
+      </span>
       <button type="button" id="showBtn">На цял екран</button>
     </div>
     <p id="msg" role="status"></p>
@@ -157,6 +163,7 @@ const parseCsv = s => s.replace(/^﻿/, '').split('\n').map(l => [...l.matchAll(
 const KEY = () => 'tombola:' + eventSlug;
 function loadState() {
   state = JSON.parse(localStorage.getItem(KEY()) || 'null') || { prizes: [{ id: 1, name: 'Награда 1', count: 3 }], active: 1, winners: [], absent: [] };
+  state.skip ||= {};
 }
 const save = () => localStorage.setItem(KEY(), JSON.stringify(state));
 const prizeOf = id => state.prizes.find(p => p.id === id);
@@ -174,6 +181,7 @@ async function loadPeople() {
     $('listInfo').textContent = 'Дошли ' + n + ' от ' + people.length + ' · обновено в ' + new Date().toLocaleTimeString('bg', { hour: '2-digit', minute: '2-digit' });
     fillSelect('orgSel', people.map(p => p.org));
     fillSelect('tableSel', people.map(p => p.table), (a, b) => a - b || a.localeCompare(b));
+    $('donors').replaceChildren(...[...new Set([...people.map(p => p.org), ...people.map(p => p.name)].filter(Boolean))].map(v => new Option(v)));
     update();
     return true;
   } catch {
@@ -187,10 +195,24 @@ function fillSelect(id, values, sort = (a, b) => a.localeCompare(b, 'bg')) {
   sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
 }
 
-function pool() {
-  const done = new Set([...state.winners.map(w => w.key), ...state.absent]);
-  const onlyIn = $('present').checked, org = $('orgSel').value, table = $('tableSel').value;
-  return people.filter(p => !done.has(p.key) && (!onlyIn || p.time) && (!org || p.org === org) && (!table || p.table === table));
+// Жена ли е, по българското име: фамилия на -ова/-ева/-ина/-ска, иначе първо име на -а/-я.
+// ponytail: познаване по име, без колона „пол“ в билетите; грешките се оправят с „Не може за тази награда“.
+const MALE_A = new Set(['никола', 'илия', 'кольо', 'вельо', 'генчо', 'данчо', 'лука', 'саша', 'миша', 'гоша', 'joshua', 'luca', 'nikola', 'ilia', 'iliya']);
+function isWoman(name) {
+  const w = name.toLowerCase().replace(/[^a-zа-яѝё\s-]/g, '').trim().split(/\s+/);
+  const lastName = w[w.length - 1], first = w[0];
+  if (w.length > 1 && /(ова|ева|ина|ска|цка|ая|ova|eva|ina|ska|tska)$/.test(lastName)) return true;
+  if (w.length > 1 && /(ов|ев|ин|ски|цки|ov|ev|in|ski|tski)$/.test(lastName)) return false;
+  return /[ая]$|[ay]$/.test(first) && !MALE_A.has(first);
+}
+const lc = s => String(s || '').trim().toLocaleLowerCase('bg');
+
+function pool(prize = prizeOf(state.active)) {
+  const done = new Set([...state.winners.map(w => w.key), ...state.absent, ...(prize ? state.skip[prize.id] || [] : [])]);
+  const onlyIn = $('present').checked, org = $('orgSel').value, table = $('tableSel').value, donor = lc(prize?.donor);
+  return people.filter(p => !done.has(p.key) && (!onlyIn || p.time) && (!org || p.org === org) && (!table || p.table === table)
+    && (!prize?.who || isWoman(p.name) === (prize.who === 'f'))
+    && (!donor || (lc(p.org) !== donor && lc(p.name) !== donor)));
 }
 
 // ---------- изглед ----------
@@ -228,7 +250,15 @@ function renderPrizes() {
       save(); update();
     };
     const left = el('small', wonFor(p.id) + ' от ' + p.count + ' изтеглени'); left.dataset.left = p.id;
-    li.append(r, name, cnt, x, left); return li;
+    const opts = el('div'); opts.className = 'opts';
+    const who = el('select'); who.setAttribute('aria-label', 'За кого е ' + p.name);
+    who.append(new Option('За всички', ''), new Option('Само жени', 'f'), new Option('Само мъже', 'm')); who.value = p.who || '';
+    who.onchange = () => { p.who = who.value; save(); update(); };
+    const donor = el('input'); donor.value = p.donor || ''; donor.placeholder = 'Дарител'; donor.autocomplete = 'off';
+    donor.setAttribute('list', 'donors'); donor.setAttribute('aria-label', 'Дарител на ' + p.name + ': не може да я спечели');
+    donor.oninput = () => { p.donor = donor.value; save(); update(); };
+    opts.append(who, donor);
+    li.append(r, name, cnt, x, opts, left); return li;
   }));
 }
 
@@ -256,7 +286,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function draw() {
   if (drawing) return;
-  drawing = true; $('absentBtn').hidden = true; $('drawBtn').textContent = 'Тегля…'; update();
+  drawing = true; $('after').hidden = true; $('drawBtn').textContent = 'Тегля…'; update();
   await loadPeople(); // най-новите чекирани влизат в играта
   const active = prizeOf(state.active), p = pool();
   if (!active || wonFor(active.id) >= active.count || !p.length) { drawing = false; $('drawBtn').textContent = 'Изтегли'; return update(); }
@@ -272,13 +302,19 @@ async function draw() {
   last = { key: winner.key, name: winner.name, org: winner.org, prize: active.id, prizeName: active.name };
   state.winners.push(last); save();
   confetti();
-  drawing = false; $('drawBtn').textContent = 'Изтегли'; $('absentBtn').hidden = false; update();
+  drawing = false; $('drawBtn').textContent = 'Изтегли'; $('after').hidden = false; update();
 }
 $('drawBtn').onclick = draw;
 // Печелившият го няма: не печели и не участва повече; теглим пак за същата награда.
 $('absentBtn').onclick = () => {
   if (!last || drawing) return;
   state.winners = state.winners.filter(w => w.key !== last.key); state.absent.push(last.key);
+  state.active = last.prize; last = null; save(); draw();
+};
+// Не отговаря на условията (напр. грешно познат пол): маха се само от тази награда, остава за другите.
+$('skipBtn').onclick = () => {
+  if (!last || drawing) return;
+  state.winners = state.winners.filter(w => w.key !== last.key); (state.skip[last.prize] ||= []).push(last.key);
   state.active = last.prize; last = null; save(); draw();
 };
 
@@ -316,7 +352,7 @@ $('saveBtn').onclick = () => {
 };
 $('resetBtn').onclick = () => {
   if (!confirm('Да изчистя ли печелившите за това събитие? Наградите остават, всички отново ще участват.')) return;
-  state.winners = []; state.absent = []; last = null; save(); $('absentBtn').hidden = true;
+  state.winners = []; state.absent = []; state.skip = {}; last = null; save(); $('after').hidden = true;
   $('name').className = ''; $('name').textContent = 'Готови ли сте?'; $('org').textContent = ''; update();
 };
 
@@ -337,7 +373,7 @@ async function start() {
 }
 $('eventSel').onchange = e => {
   eventSlug = e.target.value; localStorage.setItem('checkinEvent', eventSlug);
-  people = []; last = null; $('absentBtn').hidden = true; loadState(); update(); loadPeople();
+  people = []; last = null; $('after').hidden = true; loadState(); update(); loadPeople();
 };
 setInterval(() => { if (!drawing && !document.hidden && pin) loadPeople(); }, 30000);
 start();
