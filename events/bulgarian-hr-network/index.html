@@ -26,6 +26,28 @@
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="page.css?v=2">
   <style>.hero{--hero-photo:none}.hero-event{margin:0 0 18px;font-size:17px;line-height:1.4;max-width:34ch}.hero-event strong{display:block;color:var(--coral);font-size:13px;letter-spacing:.12em;text-transform:uppercase}.register-place{margin:18px 0 0;line-height:1.6}.register-place a{color:inherit;font-weight:700}</style>
+<style id="nav-fit">
+/* Менюто на компютър винаги на един ред; под 1180 px – бутон с три черти, както на телефон. */
+@media(min-width:1181px){.site-header nav{flex-wrap:nowrap!important;gap:clamp(10px,1.3vw,24px)!important}.site-header nav a{white-space:nowrap;font-size:clamp(13px,1vw,15px)}}
+@media(min-width:761px) and (max-width:1180px){
+  .site-header nav{display:none!important}
+  .menu-toggle { display: grid !important; place-content: center; gap: 5px; width: 46px; height: 46px; margin-left: auto; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  .menu-toggle span { display: block; width: 18px; height: 2px; background: currentColor; transition: transform .2s ease, opacity .2s ease; }
+  .menu-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .menu-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .mobile-menu-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(23,44,53,.45); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .mobile-menu { position: fixed; inset: 0 0 0 auto; z-index: 31; width: min(86vw, 360px); padding: 24px 22px; background: var(--cream); box-shadow: -16px 0 40px rgba(23,44,53,.18); transform: translateX(105%); transition: transform .25s ease; }
+  .mobile-menu-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 24px; border-bottom: 1px solid var(--line); color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+  .mobile-menu-links { display: grid; gap: 0; padding-top: 20px; }
+  .mobile-menu-links a { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font: 600 22px/1.1 'Space Grotesk', sans-serif; }
+  .mobile-menu-links a span { color: var(--coral); font-size: 24px; }
+  .mobile-menu-links .mobile-menu-cta { margin-top: 22px; padding: 16px 18px; border: 0; border-radius: 999px; background: var(--yellow); font-size: 16px; }
+  body.menu-open { overflow: hidden; }
+  body.menu-open .mobile-menu { transform: translateX(0); }
+  body.menu-open .mobile-menu-backdrop { opacity: 1; pointer-events: auto; }
+}
+</style>
 <style id="group-tickets">
 #ticket-qty{display:block;width:100%;margin-top:8px;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #d8e1df;background:#fff}
 .form-card small{display:block;margin-top:8px;color:#56656b;font-size:13px;line-height:1.4;text-transform:none;letter-spacing:0;font-weight:400}
@@ -158,7 +180,7 @@ a,button{transition:color .2s,background .2s,transform .2s}a:active,button:activ
     </section>
 
     <section class="stats" aria-label="За Bulgarian HR Network">
-      <div><strong>09.12</strong><span>следваща<br>HR среща</span></div>
+      <div><strong>11</strong><span>срещи годишно<br>(без август)</span></div>
       <div><strong>01</strong><span>Sofia Summit<br>Center</span></div>
       <div><strong>HR</strong><span>хора и идеи<br>в движение</span></div>
     </section>
