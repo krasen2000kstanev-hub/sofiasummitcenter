@@ -4,261 +4,404 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>Игра: Запознай се · Bulgarian HR Network</title>
+  <meta name="theme-color" content="#172c35">
+  <title>Запознай се · Bulgarian HR Network</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <style>
-    :root{--ink:#172c35;--coral:#e0654f;--cream:#f8f6f0;--line:#e3e1da;--muted:#5f6b70;--green:#2f8f5b}
-    *{box-sizing:border-box}html{overflow-x:hidden}
-    body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.5 'Onest',system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-    header{background:var(--ink);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
-    header img{width:40px;height:40px}header b{font-size:16px}
-    main{max-width:520px;margin:0 auto;padding:18px}
-    h1{font-size:28px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.02em}h2{font-size:20px;margin:0 0 10px}
-    .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
-    .dark{background:var(--ink);color:#fff;border:0}
-    label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
-    input,textarea{width:100%;font:inherit;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
-    input:focus,textarea:focus{outline:3px solid var(--coral);outline-offset:1px;border-color:transparent}
-    .code-in{text-transform:uppercase;letter-spacing:.3em;font-weight:800;font-size:22px;text-align:center}
-    button{width:100%;font:700 17px 'Onest',sans-serif;padding:14px;border:0;border-radius:999px;background:var(--coral);color:#fff;margin-top:14px;cursor:pointer}
-    button.ghost{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
-    button:disabled{opacity:.6}
-    .q{font-size:21px;font-weight:800;line-height:1.3;margin:6px 0}
-    .big{font-size:40px;font-weight:800;letter-spacing:.2em}
-    .muted{color:var(--muted);font-size:15px}.dark .muted{color:#c9d3d6}
-    .msg{margin-top:10px;font-weight:600}.ok{color:var(--green)}.bad{color:#c0392b}
-    .stats{display:flex;gap:10px}.stats div{flex:1;background:rgba(255,255,255,.1);border-radius:14px;padding:10px;text-align:center}.stats b{display:block;font-size:26px}
-    ol{padding-left:22px;margin:0}li{padding:4px 0}
-    .meet{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.meet:first-child{border-top:0}
-    .pill{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f0ede6;white-space:nowrap}
+    :root{--ink:#172c35;--coral:#e0654f;--coral2:#f08a75;--cream:#f8f6f0;--line:#e6e2d8;--muted:#6b7a80;--gold:#f4c95d;--green:#2f9e66;--r:22px}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;overflow-x:hidden}
+    body{background:var(--cream);color:var(--ink);font:400 17px/1.45 'Onest',system-ui,sans-serif;min-height:100dvh}
+    button{font:inherit;cursor:pointer;border:0;color:inherit}
     .hidden{display:none!important}
-    .rules li{padding:2px 0}
-    .hint{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.45}.hint b{letter-spacing:.15em;color:var(--ink)}
-    .prize{border:2px solid var(--coral)}#prizes{white-space:pre-line;font-weight:600}
-    .bonus{background:#fff7f4}.bq{padding:10px 0;border-top:1px solid var(--line)}.bq:first-child{border-top:0}.bq p{margin:0 0 6px;font-weight:700}
-    .rate{display:flex;gap:6px}.rate button{margin:0;padding:10px 0;background:#fff;color:var(--ink);border:1.5px solid var(--line)}.bq button.small{width:auto;padding:9px 18px;margin-top:8px}
-    .promo{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff;background:var(--coral);border:0}.promo .muted{color:#fff;opacity:.85}.promo b{font-size:19px}
-    .opt{font-weight:400;color:var(--muted)}.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin-top:14px}.check input{width:auto;margin-top:3px}
-    .switch{display:inline-block;margin-top:10px;font-weight:700;color:var(--coral);font-size:15px}
+    .screen{max-width:520px;margin:0 auto;padding:18px 18px calc(110px + env(safe-area-inset-bottom))}
+    h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:6px 0 8px}h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+    .muted{color:var(--muted);font-size:15px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0;box-shadow:0 6px 22px rgba(23,44,53,.06)}
+    .btn{display:block;width:100%;padding:16px;border-radius:999px;background:var(--coral);color:#fff;font-weight:800;font-size:17px;margin-top:14px;transition:transform .15s;text-align:center;text-decoration:none}
+    .btn:active{transform:scale(.97)}.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}.btn.dark{background:var(--ink)}
+    label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+    input,textarea{width:100%;font:inherit;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+    input:focus,textarea:focus{outline:3px solid var(--coral);outline-offset:1px;border-color:transparent}
+    .code-in{text-transform:uppercase;letter-spacing:.3em;font-weight:900;font-size:24px;text-align:center}
+    .hint{font-size:14px;color:var(--muted);margin:8px 0 0}.opt{font-weight:400;color:var(--muted)}
+    .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}.check input{width:22px;height:22px;flex:0 0 22px;margin-top:1px;accent-color:var(--coral)}
+    .msg{font-weight:700;margin:10px 0 0}.msg:empty{display:none}.bad{color:#c0392b}.ok{color:var(--green)}
+
+    /* Въведение */
+    .intro{min-height:100dvh;background:var(--ink);color:#fff;display:flex;flex-direction:column;padding:28px 22px calc(28px + env(safe-area-inset-bottom))}
+    .slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.slides::-webkit-scrollbar{display:none}
+    .slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;padding:10px}
+    .slide .big{font-size:84px;font-weight:900;color:var(--coral);line-height:1}.slide h1{font-size:34px}.slide p{color:#c9d3d6;font-size:18px}
+    .dots{display:flex;gap:8px;justify-content:center;margin:12px 0}.dots i{width:8px;height:8px;border-radius:9px;background:#ffffff40;transition:width .25s,background .25s}.dots i.on{width:26px;background:var(--coral)}
+
+    /* Аз */
+    .hero{background:radial-gradient(120% 120% at 100% 0,#2c5160 0,var(--ink) 60%);color:#fff;border-radius:28px;padding:20px;margin:6px 0 14px}
+    .hero .hi{color:#c9d3d6;font-size:15px}.hero .name{font-size:24px;font-weight:800}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stats div{background:#ffffff14;border-radius:16px;padding:10px;text-align:center}.stats b{display:block;font-size:26px;font-weight:900}.stats span{font-size:12px;color:#c9d3d6}
+    #pts{display:block;transition:transform .3s,color .3s}#pts.bump{transform:scale(1.35);color:var(--gold)}
+    .ring{display:flex;align-items:center;gap:14px}.ring svg{flex:0 0 74px}.ring .t{font-size:15px}
+    .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}#myqr{background:#fff;padding:12px;border-radius:18px;width:220px;height:220px;display:grid;place-items:center;border:1px solid var(--line)}#myqr svg{width:196px;height:196px}
+    .mycode{font-size:34px;font-weight:900;letter-spacing:.25em;margin-top:8px}
+    .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.badge{border-radius:18px;padding:12px 6px;text-align:center;background:#f2efe8;color:#9aa4a8;font-size:13px;font-weight:600}
+    .badge b{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 6px;border-radius:50%;background:#e3dfd6;color:#fff;font-size:18px;font-weight:900}
+    .badge.on{background:#fff6e0;color:var(--ink)}.badge.on b{background:var(--gold);color:var(--ink)}
+
+    /* Запознай се */
+    .scan{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .tile{border-radius:20px;padding:18px 14px;background:var(--ink);color:#fff;text-align:left;font-weight:800;font-size:17px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+    .tile small{font-weight:400;color:#ffffffc0;font-size:13px}.tile.c{background:var(--coral)}
+    video{width:100%;border-radius:20px;background:#000;aspect-ratio:1;object-fit:cover}
+    .flip{perspective:1000px;margin:14px 0}.flip-in{position:relative;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d;min-height:190px}
+    .flip.open .flip-in{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;padding:22px;display:flex;flex-direction:column;justify-content:center}
+    .front{background:repeating-linear-gradient(45deg,var(--coral),var(--coral) 14px,var(--coral2) 14px,var(--coral2) 28px);color:#fff;text-align:center;font-weight:900;font-size:22px}
+    .back{background:#fff;border:2px solid var(--ink);transform:rotateY(180deg)}.q{font-size:22px;font-weight:800;line-height:1.25;margin-top:4px}
+    .meet{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.meet:first-child{border-top:0}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.chip{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f0ede6;color:var(--muted)}.chip.on{background:#e3f5ec;color:var(--green)}
+    .pill{font-weight:900;font-size:15px;background:var(--ink);color:#fff;border-radius:999px;padding:5px 11px;white-space:nowrap}
+
+    /* Бонус */
+    .bq{padding:14px 0;border-top:1px solid var(--line)}.bq:first-child{border-top:0}.bq p{margin:0 0 8px;font-weight:700}
+    .rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.rate button{padding:14px 0;border-radius:14px;background:#f2efe8;font-weight:900;font-size:18px;transition:transform .15s}.rate button:active{transform:scale(.9);background:var(--gold)}
+    .small{width:auto;display:inline-block;padding:11px 22px;margin-top:8px}
+    .done{color:var(--green);font-weight:700}
+    .locked{text-align:center;padding:30px 18px}.locked b{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:#f2efe8;font-size:28px}
+
+    /* Класиране */
+    .rank{padding:0;margin:0}.rank li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;margin:6px 0;background:#fff;border:1px solid var(--line);list-style:none}
+    .rank .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#f0ede6;font-weight:900;font-size:14px;flex:0 0 30px}
+    .rank li:nth-child(1) .n{background:var(--gold)}.rank li:nth-child(2) .n{background:#dfe4e6}.rank li:nth-child(3) .n{background:#efc9a8}
+    .rank li.me{border:2px solid var(--coral);background:#fff6f3}.rank .p{margin-left:auto;font-weight:900}
+    .prize{background:var(--ink);color:#fff;border:0}#prizes{white-space:pre-line;font-weight:700;font-size:18px}
+    .promo{display:block;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--coral),#c9533e);border:0}
+    details summary{font-weight:800;cursor:pointer}
+
+    /* Долно меню */
+    nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(23,44,53,.08)}
+    nav.tabs button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--muted);padding:6px 0;position:relative}
+    nav.tabs svg{width:24px;height:24px}nav.tabs button.on{color:var(--coral)}nav.tabs button.on::before{content:"";position:absolute;top:-9px;width:28px;height:4px;border-radius:4px;background:var(--coral)}
+    nav.tabs .dot{position:absolute;top:2px;right:28%;width:9px;height:9px;border-radius:50%;background:var(--coral)}
+
+    /* Ефекти */
+    .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:50;background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.2,.9,.3,1.3);max-width:92vw;text-align:center}
+    .toast.show{transform:translate(-50%,0)}
+    .fly{position:fixed;z-index:60;font-weight:900;font-size:30px;color:var(--coral);pointer-events:none;animation:fly 1.1s ease-out forwards}
+    @keyframes fly{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.2)}100%{opacity:0;transform:translateY(-120px)}}
+    .confetti{position:fixed;top:-14px;z-index:55;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+    @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+    .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-radius:26px 26px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -20px 50px rgba(23,44,53,.25);transform:translateY(105%);transition:transform .3s ease;max-width:560px;margin:0 auto}
+    .sheet.open{transform:none}.grab{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
+    .shade{position:fixed;inset:0;z-index:39;background:rgba(23,44,53,.4);opacity:0;pointer-events:none;transition:opacity .3s}.shade.open{opacity:1;pointer-events:auto}
+    .appear{animation:appear .35s ease both}@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
-  <header><img src="../assets/hr-bulgaria-network-logo-160.webp" alt=""><b>Bulgarian HR Network · Игра</b></header>
-  <main>
-    <!-- 1. Вход -->
-    <section id="s-join">
-      <h1>Запознай се и спечели.</h1>
-      <p class="muted">Влез с името и имейла си. Ще получиш таен въпрос.</p>
-      <form class="card" id="f-join">
-        <label for="name">Име и фамилия</label>
-        <input id="name" autocomplete="name" required placeholder="Мария Петрова">
-        <label for="email">Твоят имейл</label>
-        <input id="email" type="email" autocomplete="email" required placeholder="ime@firma.bg">
-        <p class="hint">По него те пазим в класирането за годината.</p>
-        <label for="code">Код от билета <span class="opt">(по желание)</span></label>
-        <input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="AB12">
-        <p class="hint">4 символа от имейла с билета, до QR кода: „Вашият код за вход: <b>5GA6</b>“. Нямаш го? Остави празно, ще те намерим по имейла.</p>
-        <div id="by-buyer" class="hidden">
-          <label for="buyer">Имейл на човека, който ти купи билета</label>
-          <input id="buyer" type="email" placeholder="kolega@firma.bg">
-        </div>
-        <label class="check"><input type="checkbox" id="invite"> <span>Съгласен/съгласна съм да получавам покани за следващите срещи на Bulgarian HR Network на този имейл.</span></label>
-        <button>Влез в играта</button>
-        <p class="msg bad" id="m-join"></p>
-      </form>
+  <!-- Въведение (само първия път) -->
+  <section class="intro hidden" id="intro">
+    <div class="slides" id="slides">
+      <div class="slide"><div class="big">1</div><h1>Получаваш таен въпрос.</h1><p>Отговаряш на него. Никой не знае отговора ти, освен теб.</p></div>
+      <div class="slide"><div class="big">2</div><h1>Запознай се.</h1><p>Сканирай QR кода на нов човек, задай му неговия таен въпрос и напиши отговора. Верен отговор = точка.</p></div>
+      <div class="slide"><div class="big">3</div><h1>Събирай точки.</h1><p>Снимка заедно, пост и бонус въпроси носят още точки. Топ 10 печелят, а точките се събират за цялата година.</p></div>
+    </div>
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+    <button class="btn" id="intro-next">Напред</button>
+  </section>
+
+  <!-- Вход -->
+  <section class="screen hidden appear" id="s-join">
+    <h1>Запознай се<br>и спечели.</h1>
+    <p class="muted">Игра на Bulgarian HR Network. Влез с името и имейла си.</p>
+    <form class="card" id="f-join">
+      <label for="name">Име и фамилия</label><input id="name" autocomplete="name" required placeholder="Мария Петрова">
+      <label for="email">Твоят имейл</label><input id="email" type="email" autocomplete="email" required placeholder="ime@firma.bg">
+      <p class="hint">По него те пазим в класирането за годината.</p>
+      <div id="by-code" class="hidden"><label for="code">Код от билета</label><input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="AB12">
+      <p class="hint">4 символа от имейла с билета, до QR кода. Ако го нямаш, екипът на входа ще ти го каже.</p></div>
+      <label class="check"><input type="checkbox" id="photo-ok"><span>Съгласен/съгласна съм снимките с мен да се показват на големия екран в залата.</span></label>
+      <label class="check"><input type="checkbox" id="invite"><span>Съгласен/съгласна съм да получавам покани за следващите срещи на този имейл.</span></label>
+      <button class="btn">Влез в играта</button>
+      <p class="msg bad" id="m-join"></p>
+    </form>
+  </section>
+
+  <!-- Таен отговор -->
+  <section class="screen hidden appear" id="s-answer">
+    <h1>Твоят таен въпрос</h1>
+    <div class="flip" id="my-flip"><div class="flip-in"><div class="face front">?</div><div class="face back"><span class="muted">Само ти го знаеш</span><div class="q" id="my-q"></div></div></div></div>
+    <form class="card" id="f-answer">
+      <label for="ans">Твоят отговор</label><textarea id="ans" rows="2" maxlength="200" required></textarea>
+      <p class="hint">Отговори с една-две думи. Не го казвай на никого: другите ще трябва да те питат.</p>
+      <button class="btn">Запиши тайния отговор</button><p class="msg bad" id="m-answer"></p>
+    </form>
+  </section>
+
+  <!-- Приложението -->
+  <main id="app" class="hidden">
+    <section class="screen appear" id="t-me">
+      <div class="hero">
+        <div class="hi">Здравей,</div><div class="name" id="me-name"></div>
+        <div class="stats"><div><b id="pts">0</b><span>точки</span></div><div><b id="place">–</b><span>място</span></div><div><b id="meets-n">0</b><span>познати</span></div></div>
+      </div>
+      <div class="card ring" id="ring"></div>
+      <div class="card qrbox">
+        <h2>Твоят код</h2>
+        <div id="myqr"></div>
+        <div class="mycode" id="me-code"></div>
+        <p class="muted">Покажи го на хората, с които се запознаваш. Сканират го и виждат тайния ти въпрос.</p>
+      </div>
+      <div class="card"><h2>Значки</h2><div class="badges" id="badges"></div></div>
+      <div class="card"><label class="check" style="margin:0"><input type="checkbox" id="me-photo-ok"><span>Снимките с мен може да се показват на големия екран в залата. Показват се само ако и другият е съгласен.</span></label></div>
     </section>
 
-    <!-- 2. Таен отговор -->
-    <section id="s-answer" class="hidden">
-      <h1>Твоят таен въпрос</h1>
-      <form class="card" id="f-answer">
-        <p class="q" id="my-q"></p>
-        <label for="ans">Твоят отговор</label>
-        <textarea id="ans" rows="2" maxlength="200" required></textarea>
-        <p class="muted">Не го казвай на никого. Другите ще трябва да те питат, за да спечелят точки.</p>
-        <button>Запиши тайния отговор</button>
-        <p class="msg bad" id="m-answer"></p>
-      </form>
+    <section class="screen hidden appear" id="t-meet">
+      <h1>Запознай се</h1>
+      <div class="scan">
+        <button class="tile c" id="b-scan" type="button">Сканирай QR<small>с камерата на телефона</small></button>
+        <button class="tile" id="b-type" type="button">Въведи код<small>4 символа</small></button>
+      </div>
+      <div class="card hidden" id="cam"><video id="video" playsinline muted></video><p class="muted">Насочи камерата към QR кода на другия.</p><button class="btn ghost" id="cam-stop" type="button">Затвори камерата</button></div>
+      <form class="card hidden" id="f-code"><label for="other">Неговият/нейният код</label><input id="other" class="code-in" maxlength="4" autocomplete="off" placeholder="CD34"><button class="btn">Виж тайния въпрос</button></form>
+      <p class="msg bad" id="m-meet"></p>
+      <div id="reveal" class="hidden">
+        <div class="flip" id="flip"><div class="flip-in"><div class="face front" id="flip-front"></div><div class="face back"><span class="muted" id="o-name"></span><div class="q" id="o-q"></div></div></div></div>
+        <form class="card" id="f-guess"><p class="muted" style="margin-top:0">Задай го на глас и напиши отговора.</p><input id="guess" autocomplete="off" required placeholder="Отговорът"><button class="btn">Провери</button><p class="msg" id="m-guess"></p></form>
+      </div>
+      <div class="card"><h2>Моите запознанства</h2><div id="meets"></div></div>
     </section>
 
-    <!-- 3. Играта -->
-    <section id="s-game" class="hidden">
-      <div class="card dark">
-        <p class="muted">Здравей, <span id="me-name"></span>! Твоят код:</p>
-        <div class="big" id="me-code"></div>
-        <p class="muted">Кажи го на хората, с които се запознаваш.</p>
-        <div class="stats"><div><b id="me-points">0</b>точки</div><div><b id="me-place">–</b>място</div><div><b id="me-meets">0</b>познати</div></div>
-      </div>
-
-      <div class="card prize" id="c-prizes">
-        <h2>За какво играем</h2>
-        <div id="prizes"></div>
-        <p class="muted" id="year-prize"></p>
-        <a href="../rezultati/" class="switch">Резултати и класиране за годината →</a>
-      </div>
-
-      <div class="card bonus hidden" id="c-bonus-q">
-        <h2>Бонус въпроси · +<span id="bpts">1,5</span> точки за всеки</h2>
-        <div id="bonus-list"></div>
-      </div>
-
-      <form class="card" id="f-lookup">
-        <h2>Нов познат</h2>
-        <label for="other">Неговият/нейният код</label>
-        <input id="other" class="code-in" maxlength="4" required autocomplete="off" placeholder="CD34">
-        <button>Виж тайния въпрос</button>
-        <p class="msg bad" id="m-lookup"></p>
-      </form>
-
-      <form class="card hidden" id="f-guess">
-        <p class="muted"><span id="o-name"></span> има тайния въпрос:</p>
-        <p class="q" id="o-q"></p>
-        <p class="muted">Задай го на глас и напиши отговора.</p>
-        <label for="guess">Отговорът</label>
-        <input id="guess" required autocomplete="off">
-        <button>Провери (+1 точка)</button>
-        <p class="msg" id="m-guess"></p>
-      </form>
-
-      <div class="card hidden" id="c-bonus">
-        <h2>Още точки с <span class="o-name2"></span></h2>
-        <label for="photo">Снимай се заедно и качи снимката (+2)</label>
-        <input type="file" id="photo" accept="image/*" capture="environment">
-        <p class="msg" id="m-photo"></p>
-        <label for="post">Сподели снимката в социалните мрежи с таг Sofia Summit Center и постави линка (+3)</label>
-        <input id="post" type="url" placeholder="https://www.instagram.com/p/…">
-        <button class="ghost" id="b-post" type="button">Изпрати линка за проверка</button>
-        <p class="msg" id="m-post"></p>
-      </div>
-
-      <div class="card">
-        <h2>Моите запознанства</h2>
-        <div id="meets"><p class="muted">Още няма. Запознай се с някого!</p></div>
-      </div>
-
-      <div class="card">
-        <h2>Класиране · топ 10</h2>
-        <ol id="top"></ol>
-      </div>
-
-      <a class="card promo hidden" id="c-promo" target="_blank" rel="noopener"><span class="muted">Още от нас</span><b id="promo-title"></b><span id="promo-text"></span></a>
-
-      <div class="card rules">
-        <h2>Правила</h2>
-        <ul class="muted">
-          <li>Верен таен отговор на нов познат: 1 точка.</li>
-          <li>Снимка с него/нея: 2 точки.</li>
-          <li>Бонус въпрос за лекцията или обратна връзка: 1,5 точки (отварят се след лекцията).</li>
-          <li>Пост в социалните мрежи с таг Sofia Summit Center: 3 точки (след проверка от екипа).</li>
-          <li>Топ 10 получават 20% отстъпка за коктейлите тази вечер.</li>
-          <li>Първото място печели допълнителна награда.</li>
-          <li>Един човек печели само една награда за вечерта.</li>
-        </ul>
-      </div>
-      <p class="muted" style="text-align:center"><a href="#" id="logout" style="color:inherit">Изход от този телефон</a></p>
+    <section class="screen hidden appear" id="t-bonus">
+      <h1>Бонус въпроси</h1>
+      <p class="muted" id="bonus-note"></p>
+      <div class="card" id="bonus-list"></div>
     </section>
+
+    <section class="screen hidden appear" id="t-rank">
+      <h1>Класиране</h1>
+      <div class="card prize"><h2>За какво играем</h2><div id="prizes"></div><p style="color:#c9d3d6;font-size:15px;margin-bottom:0" id="year-prize"></p></div>
+      <ol class="rank" id="top"></ol>
+      <a class="card promo hidden" id="promo" target="_blank" rel="noopener"><span style="opacity:.85;font-size:14px">Още от нас</span><br><b id="promo-title" style="font-size:20px"></b><br><span id="promo-text"></span></a>
+      <a class="btn ghost" href="../rezultati/">Резултати и класиране за годината →</a>
+      <details class="card"><summary>Правила и точки</summary><ul class="muted">
+        <li>Верен таен отговор на нов познат: 1 точка.</li><li>Снимка заедно: 2 точки.</li>
+        <li>Пост с таг Sofia Summit Center: 3 точки веднага. Екипът проверява скрийншотите и ако открие лъжа, отнема точките.</li><li>Бонус въпрос: 1,5 точки.</li>
+        <li>Топ 10 получават 20% отстъпка за коктейлите. Първото място печели допълнителна награда.</li><li>Един човек печели само една награда за вечерта.</li>
+      </ul><a href="#" id="logout" class="muted">Изход от този телефон</a></details>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button type="button" data-t="t-me" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Аз</button>
+      <button type="button" data-t="t-meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Запознай се</button>
+      <button type="button" data-t="t-bonus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Бонус<i class="dot hidden" id="bonus-dot"></i></button>
+      <button type="button" data-t="t-rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11M12 21V5M16 21v-7"/></svg>Класиране</button>
+    </nav>
   </main>
+
+  <div class="shade" id="shade"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-labelledby="sheet-title">
+    <div class="grab"></div>
+    <h2 id="sheet-title">Още точки с <span id="s-name"></span></h2>
+    <label class="btn dark">Снимай се заедно · +2<input type="file" id="photo" accept="image/*" capture="environment" class="hidden"></label>
+    <p class="msg" id="m-photo"></p>
+    <label class="btn ghost">Качи скрийншот на поста · +3<input type="file" id="post" accept="image/*" class="hidden"></label>
+    <p class="hint">Сподели снимката в социалните мрежи с таг Sofia Summit Center и качи скрийншот. Получаваш 3 точки веднага. Екипът проверява скрийншотите и ако открие лъжа, ще ти отнеме точките.</p>
+    <p class="msg" id="m-post"></p>
+    <button class="btn" id="sheet-close" type="button">Готово</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
 <script>
-const API = new URLSearchParams(location.search).get('api') || 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/game';
-const KEY = 'hrn-game-token';
+const Q = new URLSearchParams(location.search);
+const API = Q.get('api') || 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/game';
+const KEY = 'hrn-game-token', SEEN = 'hrn-game-intro', PLACE = 'hrn-game-place';
 const $ = (id) => document.getElementById(id);
-let token = localStorage.getItem(KEY) || '', other = '';
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pts = (n) => String(n).replace('.', ',');
+let token = localStorage.getItem(KEY) || '', other = '', state = null, stream = null;
+let pending = (Q.get('p') || '').toUpperCase(); // дошъл е от сканиран QR на друг играч
 
 async function call(action, body = {}) {
-  try {
-    const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token, ...body }) });
-    return await res.json();
-  } catch { return { status: 'net', error: 'Няма връзка. Опитай пак.' }; }
+  try { return await (await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token, ...body }) })).json(); }
+  catch { return { status: 'net', error: 'Няма връзка. Опитай пак.' }; }
 }
-const show = (id) => ['s-join', 's-answer', 's-game'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const pts = (n) => String(n).replace('.', ',');
-const POST = { pending: 'пост: чака проверка', approved: 'пост ✓', rejected: 'пост отказан' };
+const show = (id) => ['intro', 's-join', 's-answer', 'app'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+const tab = (id) => { document.querySelectorAll('main .screen').forEach((s) => s.classList.toggle('hidden', s.id !== id)); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === id)); scrollTo(0, 0); };
+document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => tab(b.dataset.t)));
 
+// ----- Ефекти -----
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+function fly(text) { const r = $('pts').getBoundingClientRect(), f = document.createElement('div'); f.className = 'fly'; f.textContent = text; f.style.left = Math.max(10, r.left + r.width / 2 - 24) + 'px'; f.style.top = Math.max(60, r.top) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1200); }
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#e0654f', '#f4c95d', '#172c35', '#8fc3c9', '#2f9e66'];
+  for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.className = 'confetti'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % 5]; c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's'; c.style.animationDelay = Math.random() * .3 + 's'; document.body.append(c); setTimeout(() => c.remove(), 3600); }
+}
+const buzz = (p) => navigator.vibrate && navigator.vibrate(p);
+function bump() { const p = $('pts'); p.classList.add('bump'); setTimeout(() => p.classList.remove('bump'), 450); }
+
+// ----- Въведение -----
+const slides = $('slides'), dots = [...document.querySelectorAll('#dots i')];
+const slideNo = () => Math.round(slides.scrollLeft / slides.clientWidth);
+slides.onscroll = () => { const i = slideNo(); dots.forEach((d, j) => d.classList.toggle('on', j === i)); $('intro-next').textContent = i === 2 ? 'Започни' : 'Напред'; };
+$('intro-next').onclick = () => { const i = slideNo(); if (i < 2) slides.scrollTo({ left: (i + 1) * slides.clientWidth, behavior: 'smooth' }); else { localStorage.setItem(SEEN, '1'); show('s-join'); } };
+
+// ----- Показване -----
+const ok = (d) => d.meets.filter((m) => m.answerOk).length;
+const BADGES = [
+  ['1', 'Първо запознанство', (d) => ok(d) >= 1],
+  ['5', '5 нови познати', (d) => ok(d) >= 5],
+  ['◉', 'Фотограф: 3 снимки', (d) => d.meets.filter((m) => m.photo).length >= 3],
+  ['★', 'Слушател: всички бонуси', (d) => d.bonus.every((b) => b.answered)],
+  ['10', 'В топ 10', (d) => d.place && d.place <= 10 && d.points > 0],
+  ['1°', 'Лидер', (d) => d.place === 1 && d.points > 0]
+];
+function drawQr(code) {
+  if (!window.qrcode || $('myqr').dataset.code === code) return;
+  const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname + '?p=' + code); q.make();
+  $('myqr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); $('myqr').dataset.code = code;
+}
 function render(d) {
-  if (d.status === 'login') { localStorage.removeItem(KEY); token = ''; return show('s-join'); }
-  if (d.status !== 'ok') return;
-  if (!d.answered) { $('my-q').textContent = d.question; return show('s-answer'); }
-  show('s-game');
-  $('me-name').textContent = d.name.split(' ')[0]; $('me-code').textContent = d.code;
-  $('me-points').textContent = pts(d.points); $('me-place').textContent = d.place || '–'; $('me-meets').textContent = d.meets.filter((m) => m.answerOk).length;
-  $('meets').innerHTML = d.meets.length ? d.meets.map((m) => `<div class="meet"><span>${esc(m.name)}<br><span class="muted">${m.answerOk ? 'познат ✓' : `не позна още · ${m.attemptsLeft} опита`}${m.photo ? ' · снимка ✓' : ''}${m.post !== 'none' ? ' · ' + POST[m.post] : ''}</span></span><span class="pill">${m.points} т.</span></div>`).join('') : '<p class="muted">Още няма. Запознай се с някого!</p>';
+  if (d.status === 'login') { localStorage.removeItem(KEY); token = ''; return show(localStorage.getItem(SEEN) ? 's-join' : 'intro'); }
+  if (d.status !== 'ok' || !d.code) return;
+  const prev = state; state = d;
+  if (!d.answered) { $('my-q').textContent = d.question; show('s-answer'); setTimeout(() => $('my-flip').classList.add('open'), 400); return; }
+  if ($('app').classList.contains('hidden')) show('app');
+  $('me-name').textContent = d.name; $('me-code').textContent = d.code; $('pts').textContent = pts(d.points); $('place').textContent = d.place || '–'; $('meets-n').textContent = ok(d);
+  if (prev && prev.answered && d.points > prev.points) { bump(); fly('+' + pts(Math.round((d.points - prev.points) * 10) / 10)); }
+  const was = Number(localStorage.getItem(PLACE) || 0);
+  if (d.place && was && d.place < was && d.points > 0) toast(`Изкачи се на ${d.place}-о място!`);
+  if (d.place && d.points > 0) localStorage.setItem(PLACE, d.place);
+  // Кръг: колко остава до топ 10
+  const inTop = d.place && d.place <= 10 && d.points > 0, tenth = d.top[9]?.points ?? 0;
+  const need = inTop ? 0 : Math.max(1, tenth - d.points + 1), pct = inTop ? 1 : Math.min(.95, d.points / (d.points + need)), C = 2 * Math.PI * 30;
+  $('ring').innerHTML = `<svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="30" fill="none" stroke="#f0ede6" stroke-width="9"/><circle cx="37" cy="37" r="30" fill="none" stroke="#e0654f" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" transform="rotate(-90 37 37)" style="transition:stroke-dashoffset .8s"/></svg><div class="t">${inTop ? '<b>Ти си в топ 10!</b><br><span class="muted">Пази мястото си: всяко запознанство помага.</span>' : `<b>Още ${pts(need)} т. до топ 10</b><br><span class="muted">Топ 10 получават 20% отстъпка за коктейлите.</span>`}</div>`;
+  $('badges').innerHTML = BADGES.map(([i, t, f]) => `<div class="badge ${f(d) ? 'on' : ''}"><b>${i}</b>${t}</div>`).join('');
+  drawQr(d.code); $('me-photo-ok').checked = d.photoOk;
+  $('meets').innerHTML = d.meets.length ? d.meets.map((m) => `<div class="meet"><div><b>${esc(m.name)}</b><div class="chips"><span class="chip ${m.answerOk ? 'on' : ''}">${m.answerOk ? 'познат ✓' : `${m.attemptsLeft} опита`}</span><span class="chip ${m.photo ? 'on' : ''}">снимка</span><span class="chip ${m.post === 'approved' ? 'on' : ''}">${m.post === 'rejected' ? 'пост отказан' : 'пост'}</span></div></div><span class="pill">${pts(m.points)} т.</span></div>`).join('') : '<p class="muted">Още няма. Сканирай някого!</p>';
+  // Бонус
+  $('bonus-dot').classList.toggle('hidden', !(d.bonusOpen && d.bonus.some((b) => !b.answered)));
+  $('bonus-note').textContent = d.bonusOpen ? `+${pts(d.bonusPoints)} точки за всеки отговор.` : '';
+  if (!d.bonusOpen) $('bonus-list').innerHTML = '<div class="locked"><b>★</b><strong>Отварят се след лекцията.</strong><p class="muted">Ще светне точка на „Бонус“ долу.</p></div>';
+  else if (!$('bonus-list').contains(document.activeElement)) $('bonus-list').innerHTML = d.bonus.map((b) => b.answered
+    ? `<div class="bq"><p>${esc(b.question)}</p><span class="done">Отговорено ✓ +${pts(d.bonusPoints)}</span></div>`
+    : `<div class="bq" data-q="${b.qid}"><p>${esc(b.question)}</p>${b.qid === 3 ? `<div class="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-rate="${n}">${n}</button>`).join('')}</div>` : '<textarea rows="2" maxlength="1000"></textarea><button type="button" class="btn small">Изпрати</button>'}<p class="msg bad"></p></div>`).join('');
+  // Класиране
   $('prizes').textContent = d.prizes || 'Наградите за вечерта ще обявим скоро.';
-  $('year-prize').textContent = 'Точките ти от всяка среща се събират в класирането за годината. Награда за първия: ' + (d.yearPrize || 'обявяваме скоро.');
-  if (d.promo) { $('c-promo').classList.remove('hidden'); $('c-promo').href = d.promo.url || '#'; $('promo-title').textContent = d.promo.title; $('promo-text').textContent = d.promo.text || ''; } else $('c-promo').classList.add('hidden');
-  $('c-bonus-q').classList.toggle('hidden', !d.bonusOpen);
-  if (d.bonusOpen && !document.activeElement?.closest?.('#bonus-list')) $('bonus-list').innerHTML = d.bonus.map((b) => b.answered
-    ? `<div class="bq"><p>${esc(b.question)}</p><span class="ok">Отговорено ✓ +1,5</span></div>`
-    : `<div class="bq" data-q="${b.qid}"><p>${esc(b.question)}</p>${b.qid === 3 ? `<div class="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-rate="${n}">${n}</button>`).join('')}</div>` : `<textarea rows="2" maxlength="1000"></textarea><button type="button" class="small">Изпрати</button>`}<p class="msg bad"></p></div>`).join('');
-  $('top').innerHTML = d.top.map((t) => `<li>${esc(t.name)} · <b>${pts(t.points)}</b></li>`).join('') || '<li class="muted">Още няма точки.</li>';
+  $('year-prize').textContent = 'Точките ти се събират и за годината. Награда за първия: ' + (d.yearPrize || 'обявяваме скоро.');
+  $('top').innerHTML = d.top.map((t) => `<li class="${t.place === d.place ? 'me' : ''}"><span class="n">${t.place}</span>${esc(t.name)}<span class="p">${pts(t.points)}</span></li>`).join('') || '<p class="muted">Още няма точки.</p>';
+  if (d.promo) { $('promo').classList.remove('hidden'); $('promo').href = d.promo.url || '#'; $('promo-title').textContent = d.promo.title; $('promo-text').textContent = d.promo.text || ''; } else $('promo').classList.add('hidden');
+  if (pending) { const p = pending; pending = ''; history.replaceState(null, '', location.pathname + (Q.get('api') ? '?api=' + encodeURIComponent(Q.get('api')) : '')); tab('t-meet'); lookup(p); }
 }
 const refresh = async () => token && render(await call('me'));
 
+// ----- Вход и таен отговор -----
 $('f-join').onsubmit = async (e) => {
   e.preventDefault(); $('m-join').textContent = '';
-  const body = { name: $('name').value, email: $('email').value, code: $('code').value, invite: $('invite').checked };
-  if (!$('by-buyer').classList.contains('hidden')) Object.assign(body, $('buyer').value ? { buyerEmail: $('buyer').value } : { noBuyer: true });
-  const d = await call('join', body);
-  if (d.status === 'needbuyer') { $('by-buyer').classList.remove('hidden'); $('m-join').textContent = d.error; $('buyer').focus(); return; }
+  const d = await call('join', { name: $('name').value, email: $('email').value, code: $('code').value, invite: $('invite').checked, photoOk: $('photo-ok').checked, noBuyer: true });
+  if (d.status === 'unknown' && $('by-code').classList.contains('hidden')) { $('by-code').classList.remove('hidden'); $('m-join').textContent = 'Не намерихме билета ти по името и имейла. Напиши кода от билета.'; $('code').focus(); return; }
   if (d.status !== 'ok') { $('m-join').textContent = d.error || 'Не стана. Опитай пак.'; return; }
   token = d.token; localStorage.setItem(KEY, token); render(d);
 };
 $('f-answer').onsubmit = async (e) => {
   e.preventDefault();
   const d = await call('answer', { answer: $('ans').value });
-  if (d.status !== 'ok') { $('m-answer').textContent = d.error || 'Не стана. Опитай пак.'; return; }
-  render(d);
+  if (d.status !== 'ok') { $('m-answer').textContent = d.error || 'Не стана.'; return; }
+  confetti(); render(d); toast('Готово! Сега се запознай с някого.');
 };
-$('f-lookup').onsubmit = async (e) => {
-  e.preventDefault(); $('m-lookup').textContent = ''; $('f-guess').classList.add('hidden'); $('c-bonus').classList.add('hidden');
-  const d = await call('lookup', { other: $('other').value });
-  if (d.status !== 'ok') { $('m-lookup').textContent = d.error || 'Не стана.'; return; }
-  other = d.other; $('o-name').textContent = d.name; $('o-q').textContent = d.question; document.querySelectorAll('.o-name2').forEach((n) => (n.textContent = d.name));
-  $('m-guess').textContent = ''; $('guess').value = '';
-  if (d.answerOk) { $('c-bonus').classList.remove('hidden'); $('m-lookup').innerHTML = `<span class="ok">Вече позна ${esc(d.name)}. Можеш да вземеш още точки.</span>`; return; }
-  if (d.attemptsLeft <= 0) { $('m-lookup').textContent = `Нямаш повече опити за ${d.name}.`; return; }
-  $('f-guess').classList.remove('hidden'); $('guess').focus();
-};
+
+// ----- Запознанство: QR или код → обърната карта → отговор -----
+async function lookup(code) {
+  $('m-meet').textContent = ''; $('reveal').classList.add('hidden'); $('flip').classList.remove('open');
+  const d = await call('lookup', { other: code });
+  if (d.status !== 'ok') { $('m-meet').textContent = d.error || 'Не стана.'; return; }
+  other = d.other; $('flip-front').textContent = `Тайният въпрос на ${d.name}`; $('o-name').textContent = d.name; $('o-q').textContent = d.question; $('s-name').textContent = d.name;
+  $('reveal').classList.remove('hidden'); $('m-guess').textContent = ''; $('guess').value = ''; $('f-code').classList.add('hidden');
+  $('reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => $('flip').classList.add('open'), 450);
+  if (d.answerOk) { $('f-guess').classList.add('hidden'); openSheet(); }
+  else if (d.attemptsLeft <= 0) { $('f-guess').classList.add('hidden'); $('m-meet').textContent = `Нямаш повече опити за ${d.name}.`; }
+  else $('f-guess').classList.remove('hidden');
+}
+$('b-type').onclick = () => { $('f-code').classList.toggle('hidden'); $('other').focus(); };
+$('f-code').onsubmit = (e) => { e.preventDefault(); lookup($('other').value.toUpperCase()); };
 $('f-guess').onsubmit = async (e) => {
   e.preventDefault();
   const d = await call('guess', { other, answer: $('guess').value }), m = $('m-guess');
   if (d.status === 'correct' || d.status === 'already') {
-    m.className = 'msg ok'; m.textContent = `Браво! +1 точка за ${d.name}.`;
-    $('f-guess').classList.add('hidden'); $('c-bonus').classList.remove('hidden'); $('m-lookup').innerHTML = `<span class="ok">Браво! +1 точка за ${esc(d.name)}.</span>`;
-  } else if (d.status === 'wrong') { m.className = 'msg bad'; m.textContent = `Не е това. Остават ${d.attemptsLeft} опита.`; if (d.attemptsLeft <= 0) $('f-guess').classList.add('hidden'); }
+    m.className = 'msg ok'; m.textContent = `Браво! Позна ${d.name}.`; confetti(); buzz([60, 40, 120]); $('f-guess').classList.add('hidden');
+    await refresh(); openSheet();
+  } else if (d.status === 'wrong') { m.className = 'msg bad'; m.textContent = d.attemptsLeft > 0 ? `Не е това. Остават ${d.attemptsLeft} опита.` : 'Не е това. Опитите свършиха.'; buzz(200); if (d.attemptsLeft <= 0) $('f-guess').classList.add('hidden'); refresh(); }
   else { m.className = 'msg bad'; m.textContent = d.error || 'Нямаш повече опити.'; }
-  refresh();
 };
-// Снимката се смалява на телефона (до 1000 px), за да се качва бързо.
+// Камера: вграденият QR четец (Chrome/Android). Иначе обикновената камера на телефона отваря линка ?p=КОД.
+$('b-scan').onclick = async () => {
+  if (!('BarcodeDetector' in window)) { toast('Отвори камерата на телефона и я насочи към QR кода'); $('f-code').classList.remove('hidden'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    $('cam').classList.remove('hidden'); $('video').srcObject = stream; await $('video').play();
+    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    const tick = async () => {
+      if (!stream) return;
+      const raw = (await det.detect($('video')).catch(() => []))[0]?.rawValue || '';
+      const code = raw.match(/[?&]p=([A-Z0-9]{4})/i)?.[1] || raw.match(/^[A-Z0-9]{4}$/i)?.[0];
+      if (code) { stopCam(); buzz(40); lookup(code.toUpperCase()); } else setTimeout(tick, 200);
+    };
+    tick();
+  } catch { stopCam(); toast('Няма достъп до камерата. Въведи кода.'); $('f-code').classList.remove('hidden'); }
+};
+function stopCam() { stream?.getTracks().forEach((t) => t.stop()); stream = null; $('cam').classList.add('hidden'); }
+$('cam-stop').onclick = stopCam;
+
+// ----- Лист с още точки (снимка, пост) -----
+const openSheet = () => { $('sheet').classList.add('open'); $('shade').classList.add('open'); $('m-photo').textContent = ''; $('m-post').textContent = ''; };
+const closeSheet = () => { $('sheet').classList.remove('open'); $('shade').classList.remove('open'); };
+$('sheet-close').onclick = $('shade').onclick = closeSheet;
 $('photo').onchange = async () => {
   const file = $('photo').files[0], m = $('m-photo'); if (!file) return;
   m.className = 'msg'; m.textContent = 'Качваме снимката…';
-  const img = await createImageBitmap(file);
-  const k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  const d = await call('photo', { other, photo: c.toDataURL('image/jpeg', 0.72) });
-  if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Снимката е качена. +2 точки!'; render(d); }
-  else { m.className = 'msg bad'; m.textContent = d.error || 'Не стана. Опитай пак.'; }
+  try {
+    const d = await call('photo', { other, photo: await shrink(file, 1000) });
+    if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Снимката е качена!'; confetti(); render(d); } else { m.className = 'msg bad'; m.textContent = d.error || 'Не стана.'; }
+  } catch { m.className = 'msg bad'; m.textContent = 'Снимката не може да се отвори. Опитай пак.'; }
+  $('photo').value = '';
 };
-$('b-post').onclick = async () => {
-  const d = await call('post', { other, url: $('post').value }), m = $('m-post');
-  if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Изпратено. Екипът ще го провери и ще получиш 3 точки.'; render(d); }
-  else { m.className = 'msg bad'; m.textContent = d.error || 'Вече е одобрен.'; }
+// Снимката се смалява на телефона, за да се качва бързо (до ~450 KB).
+async function shrink(file, max) {
+  const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  let data = c.toDataURL('image/jpeg', 0.72); if (data.length > 440000) data = c.toDataURL('image/jpeg', 0.5);
+  return data;
+}
+$('post').onchange = async () => {
+  const file = $('post').files[0], m = $('m-post'); if (!file) return;
+  m.className = 'msg'; m.textContent = 'Качваме скрийншота…';
+  try {
+    const d = await call('post', { other, shot: await shrink(file, 1400) });
+    if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = '+3 точки! Екипът проверява скрийншотите: ако открие лъжа, ще ти отнеме точките.'; render(d); }
+    else { m.className = 'msg bad'; m.textContent = d.status === 'already' ? 'Вече имаш точките за този пост.' : d.error || 'Не стана.'; }
+  } catch { m.className = 'msg bad'; m.textContent = 'Снимката не може да се отвори. Опитай пак.'; }
+  $('post').value = '';
 };
+
+// ----- Бонус -----
 $('bonus-list').onclick = async (e) => {
   const box = e.target.closest('[data-q]'); if (!box || e.target.tagName !== 'BUTTON') return;
   const answer = e.target.dataset.rate || box.querySelector('textarea')?.value || '';
   const d = await call('bonus', { qid: Number(box.dataset.q), answer });
-  if (d.status === 'ok') { document.activeElement?.blur(); render(d); } else box.querySelector('.msg').textContent = d.error || 'Не стана.';
+  if (d.status === 'ok') { document.activeElement?.blur(); buzz(40); render(d); } else box.querySelector('.msg').textContent = d.error || 'Не стана.';
 };
-$('logout').onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY); token = ''; show('s-join'); };
+
+$('me-photo-ok').onchange = async (e) => { const d = await call('consent', { photoOk: e.target.checked }); render(d); toast(e.target.checked ? 'Снимките ти може да се покажат на екрана.' : 'Снимките ти няма да се показват на екрана.'); };
+$('logout').onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY); localStorage.removeItem(PLACE); token = ''; state = null; show('s-join'); };
 $('code').oninput = $('other').oninput = (e) => (e.target.value = e.target.value.toUpperCase());
 
-refresh(); setInterval(refresh, 20000);
+if (token) refresh(); else show(localStorage.getItem(SEEN) ? 's-join' : 'intro');
+addEventListener('load', () => state && drawQr(state.code)); // QR библиотеката се зарежда след страницата
+setInterval(() => document.visibilityState === 'visible' && !$('app').contains(document.activeElement) && refresh(), 20000);
 </script>
 </body>
 </html>

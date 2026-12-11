@@ -36,6 +36,10 @@
   <main>
     <p class="muted" id="msg">Въведи ПИН-а за чекиране.</p>
     <div id="out" class="hidden">
+      <section><h2>Финал</h2>
+        <p class="muted">Когато дойде време за наградите: големият екран прави отброяване и показва топ 10 едно по едно.</p>
+        <button id="finale">Покажи победителите на големия екран</button> <span class="muted" id="f-msg"></span>
+      </section>
       <section><h2>Настройки на играта</h2>
         <label class="row"><input type="checkbox" id="c-bonus"> <b>Бонус въпросите са отворени</b> <span class="muted">(отвори ги след лекцията)</span></label>
         <label>Награди тази вечер (виждат ги всички играчи)<textarea id="c-prizes" rows="3" placeholder="1 място: …&#10;Топ 10: 20% отстъпка за коктейлите"></textarea></label>
@@ -48,12 +52,12 @@
         <button id="c-save">Запази настройките</button> <span class="muted" id="c-msg"></span>
       </section>
       <section><h2>Бонус въпроси и обратна връзка</h2><div id="bonus"></div></section>
-      <section><h2>Постове за проверка</h2><div id="posts"></div></section>
+      <section><h2>Постове</h2><p class="muted">Точките се дават веднага. Отвори скрийншота и ако е лъжа, натисни „Откажи“: 3-те точки падат.</p><div id="posts"></div></section>
       <section><h2>Класиране (топ 10 са оцветени)</h2><div id="rank"></div></section>
       <section><h2>Играчи и тайни отговори</h2>
         <button id="copy-mails" class="no">Копирай имейлите със съгласие за покани</button> <span class="muted" id="mails-msg"></span>
         <div id="players"></div></section>
-      <section id="ph" class="hidden"><h2>Снимка</h2><img id="photo" alt=""></section>
+      <section id="ph" class="hidden"><h2 id="ph-title">Снимка</h2><img id="photo" alt=""></section>
     </div>
   </main>
 <script>
@@ -63,7 +67,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 $('pin').value = sessionStorage.getItem('checkin-pin') || '';
 const post = async (path, body) => (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: $('pin').value, ...body }) })).json();
 const game = (action, extra = {}) => post('/api/game', { action, event: $('event').value, ...extra });
-const STATUS = { pending: 'чака', approved: '<span class="ok">одобрен</span>', rejected: 'отказан' };
+const STATUS = { pending: '<span class="ok">+3</span>', approved: '<span class="ok">+3</span>', rejected: 'отказан' };
 
 async function loadEvents() {
   const d = await post('/api/checkin', { action: 'events' });
@@ -75,8 +79,9 @@ async function loadEvents() {
 function render(d) {
   if (d.status !== 'ok') { $('msg').textContent = 'Грешен ПИН.'; return; }
   $('msg').textContent = `${d.players.length} играчи · обновява се на всеки 15 секунди`; $('out').classList.remove('hidden');
-  $('posts').innerHTML = d.posts.length ? `<table><tr><th>Играч</th><th>С кого</th><th>Линк</th><th>Статус</th><th></th></tr>${d.posts.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.other_name)}</td><td><a href="${esc(p.post_url)}" target="_blank" rel="noopener">отвори ↗</a> · <a href="#" data-photo="${esc(p.code)}|${esc(p.other)}">снимка</a></td><td>${STATUS[p.post_status]}</td><td>${p.post_status === 'pending' ? `<button data-v="approved" data-k="${esc(p.code)}|${esc(p.other)}">Одобри +3</button> <button class="no" data-v="rejected" data-k="${esc(p.code)}|${esc(p.other)}">Откажи</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">Няма изпратени постове.</p>';
+  $('posts').innerHTML = d.posts.length ? `<table><tr><th>Играч</th><th>С кого</th><th>Пост</th><th>Статус</th><th></th></tr>${d.posts.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.other_name)}</td><td><a href="#" data-photo="${esc(p.code)}|${esc(p.other)}" data-kind="post">скрийншот</a> · <a href="#" data-photo="${esc(p.code)}|${esc(p.other)}">снимка</a></td><td>${STATUS[p.post_status]}</td><td>${p.post_status === 'rejected' ? `<button data-v="approved" data-k="${esc(p.code)}|${esc(p.other)}">Върни +3</button>` : `<button class="no" data-v="rejected" data-k="${esc(p.code)}|${esc(p.other)}">Откажи −3</button>`}</td></tr>`).join('')}</table>` : '<p class="muted">Няма изпратени постове.</p>';
   if (!document.activeElement?.closest?.('section') || !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    finaleOn = Boolean(d.event?.finale); $('finale').textContent = finaleOn ? 'Скрий победителите (обратно към класирането)' : 'Покажи победителите на големия екран';
     $('c-bonus').checked = Boolean(d.event?.bonusOpen); $('c-prizes').value = d.event?.prizes || ''; $('c-year').value = d.season?.yearPrize || '';
     $('c-ptitle').value = d.season?.promo?.title || ''; $('c-ptext').value = d.season?.promo?.text || ''; $('c-purl').value = d.season?.promo?.url || '';
   }
@@ -87,8 +92,14 @@ function render(d) {
 }
 const refresh = async () => $('event').value && render(await game('staff-list'));
 
+let finaleOn = false;
+$('finale').onclick = async () => {
+  if (!finaleOn && !confirm('Да покажа ли победителите на големия екран?')) return;
+  const d = await game('staff-config', { eventConf: { bonusOpen: $('c-bonus').checked, prizes: $('c-prizes').value, finale: !finaleOn } });
+  $('f-msg').textContent = d.status === 'ok' ? (finaleOn ? 'Скрито ✓' : 'Екранът показва победителите до 10 секунди ✓') : 'Не стана.'; render(d);
+};
 $('c-save').onclick = async () => {
-  const d = await game('staff-config', { eventConf: { bonusOpen: $('c-bonus').checked, prizes: $('c-prizes').value },
+  const d = await game('staff-config', { eventConf: { bonusOpen: $('c-bonus').checked, prizes: $('c-prizes').value, finale: finaleOn },
     season: { yearPrize: $('c-year').value, promo: { title: $('c-ptitle').value, text: $('c-ptext').value, url: $('c-purl').value } } });
   $('c-msg').textContent = d.status === 'ok' ? 'Запазено ✓' : 'Не стана.'; render(d);
 };
@@ -103,7 +114,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-v]');
   if (b) { const [code, other] = b.dataset.k.split('|'); render(await game('staff-post', { code, other, verdict: b.dataset.v })); }
   const ph = e.target.closest('[data-photo]');
-  if (ph) { e.preventDefault(); const [code, other] = ph.dataset.photo.split('|'); const d = await game('staff-photo', { code, other }); $('photo').src = d.photo || ''; $('ph').classList.toggle('hidden', !d.photo); if (!d.photo) alert('Няма качена снимка.'); else $('ph').scrollIntoView(); }
+  if (ph) { e.preventDefault(); const [code, other] = ph.dataset.photo.split('|'); const kind = ph.dataset.kind || ''; const d = await game('staff-photo', { code, other, kind }); $('photo').src = d.photo || ''; $('ph-title').textContent = kind ? 'Скрийншот на поста' : 'Снимка'; $('ph').classList.toggle('hidden', !d.photo); if (!d.photo) alert(kind ? 'Няма качен скрийншот.' : 'Няма качена снимка.'); else $('ph').scrollIntoView(); }
 });
 if ($('pin').value) $('go').click();
 setInterval(refresh, 15000);

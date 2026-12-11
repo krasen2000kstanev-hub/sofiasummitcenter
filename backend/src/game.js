@@ -3,19 +3,20 @@
 // Точки за едно запознанство: 1 за верен таен отговор + 2 за снимка + 3 за одобрен пост = до 6.
 import { pinCheck } from './checkin.js';
 
+// Въпроси с кратък отговор (една-две думи или число), за да може другият да го познае и играта да го признае.
 export const QUESTIONS = [
-  'Каква е твоята работа?',
-  'Какво би правил/а, ако не беше в сферата, в която си?',
-  'Кой е най-странният въпрос, който са ти задавали на интервю?',
-  'Какво не знаят колегите за теб?',
-  'Любима книга или подкаст за работа?',
-  'Кое умение искаш да научиш през следващата година?',
-  'Кой е най-добрият съвет, който си получил/а в кариерата?',
-  'Коя дума описва екипа ти?',
-  'Кое приложение ползваш най-много в работата?',
-  'Ако офисът ти беше филм, кой би бил?',
-  'Как се казва кучето ти?',
-  'Какъв беше прякорът ти като дете?'
+  'В кой град си роден/а?',
+  'Как се казва домашният ти любимец (или как би го кръстил/а)?',
+  'Коя е любимата ти храна?',
+  'Кой спорт тренираш или обичаш да гледаш?',
+  'В коя държава би заминал/а на почивка утре?',
+  'Какъв беше прякорът ти като дете?',
+  'На колко езика говориш?',
+  'Колко години работиш в професията си?',
+  'Кое е любимото ти питие?',
+  'На какъв инструмент свириш или би искал/а да свириш?',
+  'Кой е любимият ти град в България?',
+  'Кое е любимото ти животно?'
 ];
 export const BONUS = [
   'Кое е най-интересното, което каза лекторът?',
@@ -106,6 +107,18 @@ async function ticketByEmail(env, email, name) {
   return rows.find((r) => nameMatch(name, r.full_name)) || null;
 }
 
+/** Гост (+1), записан без свой имейл (билетът е на имейла на купувача): търси се по името, само ако е точно един
+ *  и още не играе. Не важи, ако имейлът е на друг билет – тогава човекът има свой билет и трябва да е с него. */
+async function guestByName(env, email, name) {
+  const from = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+  const own = await env.DB.prepare(`SELECT 1 FROM attendees a JOIN orders o ON o.id = a.order_id WHERE o.status = 'paid' AND (lower(a.email) = ? OR lower(o.buyer_email) = ?) LIMIT 1`).bind(email, email).first();
+  if (own) return null;
+  const rows = ((await env.DB.prepare(`SELECT a.full_name, a.ticket_token, e.slug FROM attendees a JOIN orders o ON o.id = a.order_id JOIN events e ON e.id = o.event_id
+    WHERE o.status = 'paid' AND (a.email IS NULL OR a.email = '' OR lower(a.email) = lower(o.buyer_email)) AND substr(e.starts_at, 1, 10) >= ?
+      AND NOT EXISTS (SELECT 1 FROM game_players g WHERE g.event_slug = e.slug AND g.code = a.ticket_token)`).bind(from).all()).results || []).filter((r) => nameMatch(name, r.full_name));
+  return rows.length === 1 ? rows[0] : null;
+}
+
 /** Вход: име + личен имейл (задължителен – за покани и класирането за годината) + код от билета по желание.
  *  Без код билетът се търси по личния имейл, после по имейла на човека, който е купил билета (за +1). */
 async function join(env, body) {
@@ -113,7 +126,7 @@ async function join(env, body) {
   const name = clean(body.name, 80), email = clean(body.email, 160).toLowerCase(), buyer = clean(body.buyerEmail, 160).toLowerCase();
   if (name.split(/\s+/).length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: 'invalid', error: 'Напиши име и фамилия и своя имейл.' };
   if (!code) {
-    const found = (await ticketByEmail(env, email, name)) || (buyer && await ticketByEmail(env, buyer, name));
+    const found = (await ticketByEmail(env, email, name)) || (buyer && await ticketByEmail(env, buyer, name)) || (body.noBuyer && await guestByName(env, email, name));
     if (!found) return buyer || body.noBuyer
       ? { status: 'unknown', error: 'Не намерихме билет. Опитай с кода от билета или се обърни към екипа на входа.' }
       : { status: 'needbuyer', error: 'Не намерихме билет на този имейл. Ако някой друг ти е купил билета, напиши неговия имейл.' };
@@ -125,7 +138,7 @@ async function join(env, body) {
   if (found) {
     // Същият човек от нов телефон: пуска се само със същото име, с което е влязъл първия път.
     if (normAnswer(found.name) !== normAnswer(name)) return { status: 'taken', error: 'С този код вече играе друг човек. Обърни се към екипа.' };
-    await env.DB.prepare('UPDATE game_players SET email = ?, invite_ok = MAX(invite_ok, ?) WHERE token = ?').bind(email, body.invite ? 1 : 0, found.token).run();
+    await env.DB.prepare('UPDATE game_players SET email = ?, invite_ok = MAX(invite_ok, ?), photo_ok = MAX(photo_ok, ?) WHERE token = ?').bind(email, body.invite ? 1 : 0, body.photoOk ? 1 : 0, found.token).run();
     return { status: 'ok', token: found.token, ...(await me(env, { token: found.token })) };
   }
   const used = (await env.DB.prepare('SELECT question, COUNT(*) n FROM game_players WHERE event_slug = ? GROUP BY question').bind(ticket.slug).all()).results || [];
@@ -133,8 +146,8 @@ async function join(env, body) {
   const min = Math.min(...counts), pool = counts.map((n, i) => (n === min ? i : -1)).filter((i) => i >= 0);
   const question = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];
   const token = crypto.randomUUID();
-  await env.DB.prepare('INSERT INTO game_players (event_slug, code, name, email, invite_ok, token, question, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
-    .bind(ticket.slug, code, name, email, body.invite ? 1 : 0, token, question, now()).run();
+  await env.DB.prepare('INSERT INTO game_players (event_slug, code, name, email, invite_ok, photo_ok, token, question, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
+    .bind(ticket.slug, code, name, email, body.invite ? 1 : 0, body.photoOk ? 1 : 0, token, question, now()).run();
   return join(env, { ...body, code }); // при едновременен вход от два телефона печели първият запис
 }
 
@@ -148,7 +161,7 @@ async function me(env, body) {
   const ev = await getConf(env, `event:${p.event_slug}`), season = await getConf(env, 'season');
   const done = new Set(((await env.DB.prepare('SELECT qid FROM game_bonus WHERE event_slug = ? AND code = ?').bind(p.event_slug, p.code).all()).results || []).map((r) => r.qid));
   return {
-    status: 'ok', code: p.code, name: p.name, question: QUESTIONS[p.question], answered: Boolean(p.answer),
+    status: 'ok', code: p.code, name: p.name, question: QUESTIONS[p.question], answered: Boolean(p.answer), photoOk: Boolean(p.photo_ok),
     bonusOpen: Boolean(ev.bonusOpen), bonusPoints: BONUS_POINTS, bonus: BONUS.map((q, qid) => ({ qid, question: q, answered: done.has(qid) })),
     prizes: ev.prizes || '', yearPrize: season.yearPrize || '', promo: season.promo || null,
     points: list[place - 1]?.points || 0, place, players: list.length, top: top(list),
@@ -210,11 +223,13 @@ async function meetFor(env, body) {
   return [p, m, null];
 }
 
+const isImage = (data) => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) && data.length <= MAX_PHOTO;
+
 async function photo(env, body) {
   const [p, m, err] = await meetFor(env, body);
   if (err) return err;
   const data = String(body.photo || '');
-  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > MAX_PHOTO) return { status: 'invalid', error: 'Снимката не стана. Опитай пак.' };
+  if (!isImage(data)) return { status: 'invalid', error: 'Снимката не стана. Опитай пак.' };
   await env.DB.prepare('UPDATE game_meets SET photo = ?, updated_at = ? WHERE event_slug = ? AND code = ? AND other = ?').bind(data, now(), p.event_slug, p.code, m.other).run();
   return me(env, body);
 }
@@ -222,10 +237,13 @@ async function photo(env, body) {
 async function post(env, body) {
   const [p, m, err] = await meetFor(env, body);
   if (err) return err;
-  const link = clean(body.url, 500);
-  if (!/^https:\/\/\S+\.\S+/.test(link)) return { status: 'invalid', error: 'Постави линк към поста (започва с https://).' };
+  // Скрийншот на поста (пази се в post_url): екипът го проверява по-лесно от линк.
+  const shot = String(body.shot || '');
+  if (!isImage(shot)) return { status: 'invalid', error: 'Скрийншотът не стана. Опитай пак.' };
+  // Точките идват веднага; екипът може да откаже поста по-късно и тогава 3-те точки падат.
   if (m.post_status === 'approved') return { status: 'already' };
-  await env.DB.prepare("UPDATE game_meets SET post_url = ?, post_status = 'pending', updated_at = ? WHERE event_slug = ? AND code = ? AND other = ?").bind(link, now(), p.event_slug, p.code, m.other).run();
+  if (m.post_status === 'rejected') return { status: 'rejected', error: 'Екипът отказа този пост и отне точките за него.' };
+  await env.DB.prepare("UPDATE game_meets SET post_url = ?, post_status = 'approved', updated_at = ? WHERE event_slug = ? AND code = ? AND other = ?").bind(shot, now(), p.event_slug, p.code, m.other).run();
   return me(env, body);
 }
 
@@ -271,6 +289,39 @@ async function season(env, body) {
   return { status: 'ok', year, top, yearPrize: (await getConf(env, 'season')).yearPrize || '' };
 }
 
+/** Голям екран в залата: днешната среща (или последната с играчи) – топ 10, брой играчи, награди. Публично. */
+async function live(env) {
+  const today = new Date().toISOString().slice(0, 10);
+  const ev = await env.DB.prepare(`SELECT e.slug, e.name, e.starts_at FROM events e WHERE substr(e.starts_at, 1, 10) = ? AND EXISTS (SELECT 1 FROM game_players g WHERE g.event_slug = e.slug)
+      UNION ALL SELECT e.slug, e.name, e.starts_at FROM events e JOIN game_players g ON g.event_slug = e.slug GROUP BY e.slug ORDER BY 3 DESC LIMIT 1`).bind(today).first();
+  if (!ev) return { status: 'ok', event: null, top: [], players: 0, prizes: '', feed: [], photos: [], finale: false };
+  const list = await scores(env, ev.slug), conf = await getConf(env, `event:${ev.slug}`);
+  const rows = (await env.DB.prepare(`SELECT m.code, m.other, m.photo IS NOT NULL AND m.photo != '' has_photo, m.post_status, a.name name, b.name other_name, a.photo_ok * b.photo_ok ok, m.updated_at
+    FROM game_meets m JOIN game_players a ON a.event_slug = m.event_slug AND a.code = m.code JOIN game_players b ON b.event_slug = m.event_slug AND b.code = m.other
+    WHERE m.event_slug = ? AND m.answer_ok = 1 ORDER BY m.updated_at DESC LIMIT 40`).bind(ev.slug).all()).results || [];
+  const feed = rows.slice(0, 8).map((r) => `${shortName(r.name)} ${r.post_status === 'approved' ? 'сподели пост с' : r.has_photo ? 'се снима с' : 'се запозна с'} ${shortName(r.other_name)}`);
+  // Снимки само ако и двамата са се съгласили да се показват на екрана.
+  const photos = rows.filter((r) => r.has_photo && r.ok).slice(0, 12).map((r) => ({ id: `${r.code}|${r.other}`, names: `${shortName(r.name)} и ${shortName(r.other_name)}` }));
+  return { status: 'ok', event: { slug: ev.slug, name: ev.name, date: ev.starts_at.slice(0, 10) }, players: list.length,
+    top: top(list).map((t) => ({ ...t, name: shortName(t.name) })), prizes: conf.prizes || '', feed, photos, finale: Boolean(conf.finale) };
+}
+
+/** Снимка за големия екран: само ако и двамата са дали съгласие. Публично. */
+async function livePhoto(env, body) {
+  const [code, other] = clean(body.id, 50).toUpperCase().split('|');
+  const row = await env.DB.prepare(`SELECT m.photo FROM game_meets m JOIN game_players a ON a.event_slug = m.event_slug AND a.code = m.code JOIN game_players b ON b.event_slug = m.event_slug AND b.code = m.other
+    WHERE m.event_slug = ? AND m.code = ? AND m.other = ? AND a.photo_ok = 1 AND b.photo_ok = 1`).bind(clean(body.event, 120), code || '', other || '').first();
+  return { status: 'ok', photo: row?.photo?.startsWith('data:image/') ? row.photo : '' };
+}
+
+/** Играчът сменя съгласието си за снимки на големия екран. */
+async function consent(env, body) {
+  const p = await player(env, body.token);
+  if (!p) return { status: 'login' };
+  await env.DB.prepare('UPDATE game_players SET photo_ok = ? WHERE token = ?').bind(body.photoOk ? 1 : 0, p.token).run();
+  return me(env, body);
+}
+
 async function board(env, body) {
   return { status: 'ok', top: top(await scores(env, clean(body.event, 120))) };
 }
@@ -279,7 +330,7 @@ async function board(env, body) {
 async function staffList(env, body) {
   const slug = clean(body.event, 120);
   const players = (await env.DB.prepare('SELECT code, name, email, invite_ok, question, answer, created_at FROM game_players WHERE event_slug = ? ORDER BY created_at').bind(slug).all()).results || [];
-  const posts = (await env.DB.prepare(`SELECT m.code, m.other, m.post_url, m.post_status, a.name name, b.name other_name FROM game_meets m
+  const posts = (await env.DB.prepare(`SELECT m.code, m.other, m.post_status, a.name name, b.name other_name FROM game_meets m
     JOIN game_players a ON a.event_slug = m.event_slug AND a.code = m.code JOIN game_players b ON b.event_slug = m.event_slug AND b.code = m.other
     WHERE m.event_slug = ? AND m.post_status != 'none' ORDER BY m.post_status = 'pending' DESC, m.updated_at DESC`).bind(slug).all()).results || [];
   const bonusRows = (await env.DB.prepare('SELECT b.code, b.qid, b.answer, g.name FROM game_bonus b JOIN game_players g ON g.event_slug = b.event_slug AND g.code = b.code WHERE b.event_slug = ? ORDER BY b.qid, b.created_at').bind(slug).all()).results || [];
@@ -299,7 +350,7 @@ async function staffPost(env, body) {
 /** Настройки от екипа: бонус въпросите отворени ли са, награди тази вечер, награда за годината, реклама. */
 async function staffConfig(env, body) {
   const slug = clean(body.event, 120);
-  if (body.eventConf) await setConf(env, `event:${slug}`, { bonusOpen: Boolean(body.eventConf.bonusOpen), prizes: clean(body.eventConf.prizes, 1500) });
+  if (body.eventConf) await setConf(env, `event:${slug}`, { bonusOpen: Boolean(body.eventConf.bonusOpen), prizes: clean(body.eventConf.prizes, 1500), finale: Boolean(body.eventConf.finale) });
   if (body.season) {
     const promo = body.season.promo || {};
     await setConf(env, 'season', { yearPrize: clean(body.season.yearPrize, 500),
@@ -309,12 +360,14 @@ async function staffConfig(env, body) {
 }
 
 async function staffPhoto(env, body) {
-  const row = await env.DB.prepare('SELECT photo FROM game_meets WHERE event_slug = ? AND code = ? AND other = ?')
+  // kind: 'post' → скрийншотът на поста, иначе снимката заедно
+  const row = await env.DB.prepare('SELECT photo, post_url FROM game_meets WHERE event_slug = ? AND code = ? AND other = ?')
     .bind(clean(body.event, 120), clean(body.code, 20).toUpperCase(), clean(body.other, 20).toUpperCase()).first();
-  return { status: 'ok', photo: row?.photo || '' };
+  const img = body.kind === 'post' ? row?.post_url : row?.photo;
+  return { status: 'ok', photo: img && img.startsWith('data:image/') ? img : '' };
 }
 
-const PLAYER = { join, me, answer, lookup, guess, photo, post, board, bonus, results, season };
+const PLAYER = { join, me, answer, lookup, guess, photo, post, board, bonus, results, season, live, 'live-photo': livePhoto, consent };
 const STAFF = { 'staff-list': staffList, 'staff-post': staffPost, 'staff-photo': staffPhoto, 'staff-config': staffConfig };
 
 export async function handleGame(request, env, url, headers) {

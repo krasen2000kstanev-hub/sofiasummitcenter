@@ -32,7 +32,7 @@ const ev = 'bulgarian-hr-network-' + today;
 async function setup() {
   const env = { DB: makeDb(), CHECKIN_PIN: '4321' };
   env.DB.raw.exec((await readFile(new URL('../schema.sql', import.meta.url), 'utf8')).replace('  organization TEXT,\n', ''));
-  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql', '0041_game.sql', '0042_game_season.sql', '0043_hr_groups.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
+  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql', '0041_game.sql', '0042_game_season.sql', '0043_hr_groups.sql', '0044_game_photo_ok.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   const tickets = [{ code: 'AAA1', name: 'Мария Петрова' }, { code: 'BBB2', name: 'Иван Иванов' }, { code: 'CCC3', name: 'Петя Колева' }];
   const req = new Request('https://api.test/api/checkin/import', { method: 'POST', body: JSON.stringify({ eventSlug: ev, eventName: 'HR', startsAt: `${today}T19:00:00+02:00`, tickets }) });
   await handleCheckin(req, env, new URL(req.url), {}, true);
@@ -76,9 +76,10 @@ test('игра: вход, таен отговор, запознанство, с�
   assert.equal((await game(env, { action: 'answer', token: b.token, answer: 'Друго' })).status, 'locked'); // вече познат
 
   await game(env, { action: 'photo', token: a.token, other: 'BBB2', photo: 'data:image/jpeg;base64,AAAA' });
-  const posted = await game(env, { action: 'post', token: a.token, other: 'BBB2', url: 'https://instagram.com/p/xyz' });
-  assert.equal(posted.points, 3);                          // 1 + 2, постът чака одобрение
-  assert.equal(posted.meets[0].post, 'pending');
+  assert.equal((await game(env, { action: 'post', token: a.token, other: 'BBB2', url: 'https://instagram.com/p/xyz' })).status, 'invalid'); // само скрийншот
+  const posted = await game(env, { action: 'post', token: a.token, other: 'BBB2', shot: 'data:image/png;base64,BBBB' });
+  assert.equal(posted.points, 6);                          // 1 + 2 + 3: постът носи точки веднага
+  assert.equal(posted.meets[0].post, 'approved');
 
   // Изчерпани опити
   const c = await game(env, { action: 'join', code: 'CCC3', name: 'Петя Колева', email: 'pccc3@test.bg' });
@@ -89,11 +90,15 @@ test('игра: вход, таен отговор, запознанство, с�
   assert.equal((await game(env, { action: 'staff-list', pin: '0000', event: ev })).status, 'pin');
   const list = await game(env, { action: 'staff-list', pin: '4321', event: ev });
   assert.equal(list.players.find((p) => p.code === 'BBB2').answer, 'Рекси');
-  assert.equal(list.posts[0].post_status, 'pending');
-  await game(env, { action: 'staff-post', pin: '4321', event: ev, code: 'AAA1', other: 'BBB2', verdict: 'approved' });
+  assert.equal(list.posts[0].post_status, 'approved');
+  await game(env, { action: 'staff-post', pin: '4321', event: ev, code: 'AAA1', other: 'BBB2', verdict: 'rejected' }); // екипът хваща лъжа
+  assert.equal((await game(env, { action: 'board', event: ev })).top[0].points, 3);
+  assert.equal((await game(env, { action: 'post', token: a.token, other: 'BBB2', shot: 'data:image/png;base64,CCCC' })).status, 'rejected'); // не може пак
+  await game(env, { action: 'staff-post', pin: '4321', event: ev, code: 'AAA1', other: 'BBB2', verdict: 'approved' }); // екипът се отказва от отказа
   const top = await game(env, { action: 'board', event: ev });
   assert.deepEqual(top.top[0], { place: 1, name: 'Мария Петрова', points: 6 });
   assert.equal((await game(env, { action: 'staff-photo', pin: '4321', event: ev, code: 'AAA1', other: 'BBB2' })).photo, 'data:image/jpeg;base64,AAAA');
+  assert.equal((await game(env, { action: 'staff-photo', pin: '4321', event: ev, code: 'AAA1', other: 'BBB2', kind: 'post' })).photo, 'data:image/png;base64,BBBB');
   assert.equal((await game(env, { action: 'me', token: 'грешен' })).status, 'login');
 });
 
@@ -150,4 +155,42 @@ test('бонус въпроси (1,5 т.), награди и реклама от
   const year = await game(env, { action: 'season', year: today.slice(0, 4) });
   assert.ok(year.top.some((r) => r.name === 'Мария П.' && r.points === 3 && r.events === 2)); // maria@ от две срещи: 1,5 + 1,5; AAA1 е без имейл → отделно, по име
   assert.equal(shortName('Иван Петров Иванов'), 'Иван И.');
+});
+
+test('live: голям екран показва днешната среща, топ 10 и наградите', async () => {
+  const env = await setup();
+  assert.deepEqual((await game(env, { action: 'live' })).top, []);
+  const a = await game(env, { action: 'join', code: 'AAA1', name: 'Мария Петрова', email: 'm@x.bg' });
+  await game(env, { action: 'join', code: 'BBB2', name: 'Иван Иванов', email: 'i@x.bg' });
+  await game(env, { action: 'staff-config', pin: '4321', event: ev, eventConf: { bonusOpen: true, prizes: 'Вечеря' } });
+  await game(env, { action: 'bonus', token: a.token, qid: 3, answer: '4' });
+  const d = await game(env, { action: 'live' });
+  assert.equal(d.event.slug, ev); assert.equal(d.players, 2); assert.equal(d.prizes, 'Вечеря');
+  assert.deepEqual(d.top[0], { place: 1, name: 'Мария П.', points: 1.5 });     // кратко име на екрана
+  assert.equal(d.finale, false);
+});
+
+test('голям екран: лента, снимки само със съгласие на двамата, финал; гост влиза само по име', async () => {
+  const env = await setup();
+  const a = await game(env, { action: 'join', code: 'AAA1', name: 'Мария Петрова', email: 'm@x.bg', photoOk: true });
+  const b = await game(env, { action: 'join', code: 'BBB2', name: 'Иван Иванов', email: 'i@x.bg' });
+  assert.equal(a.photoOk, true); assert.equal(b.photoOk, false);
+  await game(env, { action: 'answer', token: b.token, answer: 'София' });
+  await game(env, { action: 'lookup', token: a.token, other: 'BBB2' });
+  assert.equal((await game(env, { action: 'guess', token: a.token, other: 'BBB2', answer: 'sofia' })).status, 'correct');
+  await game(env, { action: 'photo', token: a.token, other: 'BBB2', photo: 'data:image/jpeg;base64,AAAA' });
+  let d = await game(env, { action: 'live' });
+  assert.deepEqual(d.feed, ['Мария П. се снима с Иван И.']);
+  assert.deepEqual(d.photos, []);                                                     // Иван не е дал съгласие
+  assert.equal((await game(env, { action: 'live-photo', event: ev, id: 'AAA1|BBB2' })).photo, '');
+  await game(env, { action: 'consent', token: b.token, photoOk: true });
+  d = await game(env, { action: 'live' });
+  assert.deepEqual(d.photos, [{ id: 'AAA1|BBB2', names: 'Мария П. и Иван И.' }]);
+  assert.equal((await game(env, { action: 'live-photo', event: ev, id: 'AAA1|BBB2' })).photo, 'data:image/jpeg;base64,AAAA');
+  await game(env, { action: 'staff-config', pin: '4321', event: ev, eventConf: { finale: true } });
+  assert.equal((await game(env, { action: 'live' })).finale, true);
+  // Гост без свой имейл в билета: само име + имейл, без код и без въпрос за купувача
+  const g = await game(env, { action: 'join', name: 'Петя Колева', email: 'petya@lichen.bg', noBuyer: true });
+  assert.equal(g.status, 'ok'); assert.equal(g.code, 'CCC3');
+  assert.equal((await game(env, { action: 'join', name: 'Петя Колева', email: 'druga@lichen.bg', noBuyer: true })).status, 'unknown'); // вече играе
 });

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Класиране на живо · Bulgarian HR Network</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon-64.png">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <style>
+    :root{--ink:#172c35;--coral:#e0654f;--gold:#f4c95d}
+    *{box-sizing:border-box}html,body{margin:0;height:100%}.hidden{display:none!important}
+    body{background:radial-gradient(90% 120% at 100% 0,#2c5160 0,var(--ink) 55%);color:#fff;font:400 2vh/1.3 'Onest',system-ui,sans-serif;overflow:hidden}
+    .wrap{display:grid;grid-template-columns:1fr 34vw;gap:4vh;height:calc(100vh - 9vh);padding:4vh 4vw 2vh}
+    h1{font-size:5.4vh;margin:0;letter-spacing:-.02em}.sub{color:#c9d3d6;font-size:2.4vh;margin:.6vh 0 2.4vh}
+    ol{list-style:none;padding:0;margin:0;position:relative;height:66vh}
+    li{position:absolute;left:0;right:0;height:5.8vh;display:flex;align-items:center;gap:2vh;padding:0 2.4vh;border-radius:2vh;background:#ffffff12;font-size:2.9vh;font-weight:700;transition:transform .8s cubic-bezier(.2,.8,.2,1),background .4s}
+    li .n{width:4.2vh;height:4.2vh;border-radius:50%;display:grid;place-items:center;background:#ffffff22;font-weight:900;font-size:2.3vh;flex:0 0 4.2vh}
+    li.first .n{background:var(--gold);color:var(--ink)}li .p{margin-left:auto;font-weight:900;color:var(--gold)}
+    li.up{background:#e0654f88}
+    .side{display:flex;flex-direction:column;gap:2.4vh;min-height:0}
+    .box{background:#fff;color:var(--ink);border-radius:3vh;padding:2.4vh;display:flex;gap:2.4vh;align-items:center}
+    #qr{width:17vh;height:17vh;flex:0 0 17vh}#qr svg{width:100%;height:100%}
+    .box b{display:block;font-size:3vh}.box span{font-size:2.4vh;color:#6b7a80}
+    .count{font-size:2.2vh;color:#6b7a80;margin-top:1.2vh}.count strong{font-size:3.4vh;color:var(--ink)}
+    .stage{flex:1;min-height:0;border-radius:3vh;overflow:hidden;position:relative;background:var(--coral)}
+    .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s}
+    .stage img.on{opacity:1}
+    .stage .cap{position:absolute;left:0;right:0;bottom:0;padding:2vh 2.4vh;background:linear-gradient(transparent,#000a);font-weight:700;font-size:2.4vh;z-index:2}
+    .prize{padding:2.6vh}.prize h2{margin:0 0 1vh;font-size:2.8vh}#prizes{white-space:pre-line;font-size:2.5vh;font-weight:700}
+    .ticker{position:fixed;left:0;right:0;bottom:0;height:7vh;background:#0006;display:flex;align-items:center;overflow:hidden;font-size:2.6vh;font-weight:700}
+    .ticker .lbl{flex:0 0 auto;background:var(--coral);height:100%;display:flex;align-items:center;padding:0 3vh;z-index:2}
+    .ticker .run{white-space:nowrap;padding-left:100%;animation:run 40s linear infinite}
+    .ticker .run span{margin-right:8vh}.ticker .run span::before{content:"● ";color:var(--gold)}
+    @keyframes run{to{transform:translateX(-100%)}}
+    .empty{color:#c9d3d6;font-size:3vh;padding-top:10vh}
+    /* Финал */
+    .finale{position:fixed;inset:0;z-index:10;background:radial-gradient(80% 80% at 50% 30%,#2c5160,var(--ink));display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4vh}
+    .finale.on{display:flex}
+    .finale h2{font-size:5vh;margin:0 0 3vh;color:var(--gold);letter-spacing:.02em}
+    .finale .cd{font-size:30vh;font-weight:900;line-height:1;animation:pop .9s ease}
+    .finale ol{height:auto;width:min(1100px,80vw);display:flex;flex-direction:column-reverse;gap:1vh}
+    .finale li{position:static;height:6vh;opacity:0;transform:translateY(3vh);transition:opacity .6s,transform .6s}
+    .finale li.show{opacity:1;transform:none}
+    .finale li.win{height:11vh;font-size:5.4vh;background:var(--gold);color:var(--ink)}.finale li.win .n{background:var(--ink);color:var(--gold);width:7vh;height:7vh;flex-basis:7vh;font-size:3.6vh}.finale li.win .p{color:var(--ink)}
+    @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+    .confetti{position:fixed;top:-2vh;z-index:11;width:1.2vh;height:1.8vh;border-radius:2px;animation:fall linear forwards}
+    @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>Запознай се и спечели</h1>
+      <p class="sub" id="ev">Класиране на живо</p>
+      <ol id="top"></ol>
+    </div>
+    <div class="side">
+      <div class="box"><div id="qr"></div><div><b>Включи се в играта</b><span id="url"></span><div class="count"><strong id="players">0</strong> играчи тази вечер</div></div></div>
+      <div class="stage" id="stage"><div class="prize"><h2>Награди</h2><div id="prizes">Топ 10: 20% отстъпка за коктейлите</div></div><div class="cap hidden" id="cap"></div></div>
+    </div>
+  </div>
+  <div class="ticker"><div class="lbl">На живо</div><div class="run" id="run"><span>Сканирай QR кода и се запознай с някого нов</span></div></div>
+  <div class="finale" id="finale"><h2>Победителите тази вечер</h2><div id="fin-body"></div></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const API = Q.get('api') || 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/game';
+const GAME = new URL(Q.get('game') || '../', location.href).href; // страницата на играта
+const $ = (id) => document.getElementById(id);
+const pts = (n) => String(n).replace('.', ',');
+const safe = (t) => String(t ?? '').replace(/[<>&]/g, '');
+const ROW = 6.4; // vh между редовете
+const last = {}; // ред → място преди, за да светне който се качва
+const cache = {}; // снимка id → data URL
+let photos = [], slide = 0, feedKey = '', finaleShown = false, slug = '';
+
+const api = async (body) => { try { return await (await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(); } catch { return {}; } };
+
+async function load() {
+  const d = await api({ action: 'live' });
+  if (d.status !== 'ok') return;
+  slug = d.event?.slug || '';
+  if (d.event) $('ev').textContent = `${d.event.name} · класиране на живо`;
+  $('players').textContent = d.players;
+  if (d.prizes) $('prizes').textContent = d.prizes;
+  // Лента
+  const key = (d.feed || []).join('|');
+  if (key && key !== feedKey) { feedKey = key; $('run').innerHTML = d.feed.map((f) => `<span>${safe(f)}</span>`).join(''); }
+  // Снимки (само със съгласие на двамата – сървърът ги филтрира)
+  photos = d.photos || [];
+  for (const p of photos) if (!(p.id in cache)) { cache[p.id] = ''; api({ action: 'live-photo', event: slug, id: p.id }).then((r) => (cache[p.id] = r.photo || '')); }
+  // Класиране
+  const ol = $('top');
+  if (!d.top.length) ol.innerHTML = '<p class="empty">Още няма точки. Сканирай QR кода и започни!</p>';
+  else {
+    ol.querySelector('.empty')?.remove();
+    const seen = new Set();
+    d.top.forEach((t) => {
+      const id = 'r-' + encodeURIComponent(t.name).replace(/%/g, '');
+      let li = document.getElementById(id);
+      if (!li) { li = document.createElement('li'); li.id = id; li.style.transform = `translateY(${10 * ROW}vh)`; ol.append(li); }
+      li.innerHTML = `<span class="n">${t.place}</span>${safe(t.name)}<span class="p">${pts(t.points)}</span>`;
+      li.classList.toggle('first', t.place === 1);
+      requestAnimationFrame(() => (li.style.transform = `translateY(${(t.place - 1) * ROW}vh)`));
+      if (last[id] && t.place < last[id]) { li.classList.add('up'); setTimeout(() => li.classList.remove('up'), 2500); }
+      last[id] = t.place; seen.add(id);
+    });
+    [...ol.children].forEach((li) => !seen.has(li.id) && li.remove());
+  }
+  // Финал: екипът натиска „Покажи победителите“
+  if (d.finale && !finaleShown) { finaleShown = true; finale(d.top); }
+  if (!d.finale && finaleShown) { finaleShown = false; $('finale').classList.remove('on'); }
+}
+
+// Снимките се сменят на 6 секунди; без снимки стои карето с наградите.
+function nextPhoto() {
+  const ready = photos.filter((p) => cache[p.id]);
+  const stage = $('stage');
+  if (!ready.length) { stage.querySelector('.prize').classList.remove('hidden'); $('cap').classList.add('hidden'); return; }
+  const p = ready[slide++ % ready.length];
+  const img = document.createElement('img'); img.src = cache[p.id]; img.alt = '';
+  stage.append(img); requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add('on')));
+  [...stage.querySelectorAll('img')].slice(0, -2).forEach((i) => i.remove());
+  stage.querySelector('.prize').classList.add('hidden');
+  $('cap').textContent = p.names; $('cap').classList.remove('hidden');
+}
+
+function confetti() {
+  const colors = ['#e0654f', '#f4c95d', '#ffffff', '#8fc3c9', '#2f9e66'];
+  for (let i = 0; i < 140; i++) { const c = document.createElement('i'); c.className = 'confetti'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % 5]; c.style.animationDuration = 2.5 + Math.random() * 2.5 + 's'; c.style.animationDelay = Math.random() * 1.5 + 's'; document.body.append(c); setTimeout(() => c.remove(), 6500); }
+}
+// Отброяване 3-2-1, после топ 10 едно по едно отдолу нагоре, първият най-накрая.
+async function finale(list) {
+  const box = $('fin-body'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  $('finale').classList.add('on');
+  for (const n of [3, 2, 1]) { box.innerHTML = `<div class="cd">${n}</div>`; await wait(1000); }
+  box.innerHTML = `<ol>${list.map((t) => `<li class="${t.place === 1 ? 'win' : ''}"><span class="n">${t.place}</span>${safe(t.name)}<span class="p">${pts(t.points)}</span></li>`).join('')}</ol>`;
+  const items = [...box.querySelectorAll('li')].reverse();
+  for (const li of items) { await wait(li.classList.contains('win') ? 2200 : 900); li.classList.add('show'); }
+  confetti();
+}
+
+addEventListener('load', () => {
+  const q = qrcode(0, 'M'); q.addData(GAME); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
+  $('url').textContent = new URL(GAME).host; // само домейна – хората сканират QR кода
+});
+load(); setInterval(load, 8000); setInterval(nextPhoto, 6000); setTimeout(nextPhoto, 2500);
+</script>
+</body>
+</html>
