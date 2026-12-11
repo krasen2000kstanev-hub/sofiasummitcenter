@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Резултати от играта · Bulgarian HR Network</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#172c35;--coral:#e0654f;--cream:#f8f6f0;--line:#e3e1da;--muted:#5f6b70;--gold:#f4c95d}
+    *{box-sizing:border-box}html{overflow-x:hidden}
+    body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.5 'Onest',system-ui,sans-serif}
+    header{background:var(--ink);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}header img{width:40px;height:40px}header a{color:#fff;text-decoration:none;font-weight:700}
+    main{max-width:760px;margin:0 auto;padding:18px}
+    h1{font-size:32px;line-height:1.1;margin:10px 0 6px;letter-spacing:-.02em}h2{font-size:21px;margin:0 0 10px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+    .year{background:var(--ink);color:#fff;border:0}.year .muted{color:#c9d3d6}
+    .muted{color:var(--muted);font-size:15px}
+    .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(127,127,127,.25)}.row:first-child{border-top:0}
+    .row b{white-space:nowrap}.place{display:inline-block;width:28px;font-weight:800;color:var(--coral)}
+    .row.p1 .place{color:var(--gold)}
+    .prize{border:2px solid var(--gold);border-radius:12px;padding:10px 12px;margin:12px 0 4px}
+    select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line)}
+    a.cta{display:inline-block;margin-top:8px;background:var(--coral);color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px}
+  </style>
+</head>
+<body>
+  <header><img src="../assets/hr-bulgaria-network-logo-160.webp" alt=""><a href="../">Bulgarian HR Network</a></header>
+  <main>
+    <h1>Резултати от играта</h1>
+    <p class="muted">На всяка среща играем „Запознай се“: точки за нови запознанства, снимки, постове и бонус въпроси. Точките се събират в класирането за годината.</p>
+
+    <section class="card year">
+      <h2>Класиране за <select id="year"></select></h2>
+      <div class="prize" id="year-prize"></div>
+      <div id="season"><p class="muted">Зареждаме…</p></div>
+    </section>
+
+    <h2 style="margin-top:28px">Победители по срещи</h2>
+    <div id="events"><p class="muted">Зареждаме…</p></div>
+
+    <p><a class="cta" href="../">Следващата среща →</a></p>
+  </main>
+<script>
+const API = new URLSearchParams(location.search).get('api') || 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/game';
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const call = async (body) => (await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+const pts = (n) => String(n).replace('.', ',');
+const row = (r, extra = '') => `<div class="row p${r.place}"><span><span class="place">${r.place}</span>${esc(r.name)}${extra}</span><b>${pts(r.points)} т.</b></div>`;
+const date = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' });
+
+async function loadSeason() {
+  const d = await call({ action: 'season', year: $('year').value });
+  $('year-prize').textContent = 'Награда за първия в годината: ' + (d.yearPrize || 'обявяваме скоро.');
+  $('season').innerHTML = d.top?.length ? d.top.map((r) => row(r, ` <span class="muted">· ${r.events} ${r.events === 1 ? 'среща' : 'срещи'}</span>`)).join('') : '<p class="muted">Още няма точки за тази година.</p>';
+}
+(async () => {
+  const now = new Date().getFullYear();
+  $('year').innerHTML = [now, now - 1].map((y) => `<option>${y}</option>`).join('');
+  $('year').onchange = loadSeason; loadSeason();
+  const d = await call({ action: 'results' });
+  $('events').innerHTML = d.events?.length ? d.events.map((e) => `<section class="card"><h2>${esc(e.name)}</h2><p class="muted">${date(e.date)} · ${e.players} играчи</p>${e.top.map((r) => row(r)).join('')}</section>`).join('') : '<p class="muted">Играта започва от следващата среща.</p>';
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { handleCheckin } from '../src/checkin.js';
-import { handleGame, answersMatch, QUESTIONS } from '../src/game.js';
+import { handleGame, answersMatch, QUESTIONS, shortName } from '../src/game.js';
 
 function makeDb() {
   const db = new DatabaseSync(':memory:');
@@ -32,7 +32,7 @@ const ev = 'bulgarian-hr-network-' + today;
 async function setup() {
   const env = { DB: makeDb(), CHECKIN_PIN: '4321' };
   env.DB.raw.exec((await readFile(new URL('../schema.sql', import.meta.url), 'utf8')).replace('  organization TEXT,\n', ''));
-  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql', '0041_game.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
+  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql', '0041_game.sql', '0042_game_season.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   const tickets = [{ code: 'AAA1', name: 'Мария Петрова' }, { code: 'BBB2', name: 'Иван Иванов' }, { code: 'CCC3', name: 'Петя Колева' }];
   const req = new Request('https://api.test/api/checkin/import', { method: 'POST', body: JSON.stringify({ eventSlug: ev, eventName: 'HR', startsAt: `${today}T19:00:00+02:00`, tickets }) });
   await handleCheckin(req, env, new URL(req.url), {}, true);
@@ -95,4 +95,53 @@ test('игра: вход, таен отговор, запознанство, с�
   assert.deepEqual(top.top[0], { place: 1, name: 'Мария Петрова', points: 6 });
   assert.equal((await game(env, { action: 'staff-photo', pin: '4321', event: ev, code: 'AAA1', other: 'BBB2' })).photo, 'data:image/jpeg;base64,AAAA');
   assert.equal((await game(env, { action: 'me', token: 'грешен' })).status, 'login');
+});
+
+test('вход с име + имейл: намира билета, вкл. +1 на същия имейл; грешно име не влиза', async () => {
+  const env = await setup();
+  const req = new Request('https://api.test/api/checkin/import', { method: 'POST', body: JSON.stringify({ eventSlug: ev, tickets: [
+    { code: 'MP01', name: 'Мария Петрова', email: 'maria@firma.bg' },
+    { code: 'GG02', name: 'Георги Георгиев', email: 'maria@firma.bg' },   // +1, купен от Мария
+    { code: 'EL03', name: 'Елена Димова', email: 'elena@abv.bg' }] }) });
+  await handleCheckin(req, env, new URL(req.url), {}, true);
+  const g = await game(env, { action: 'join', name: 'георги георгиев', email: 'Maria@Firma.bg' });
+  assert.equal(g.status, 'ok'); assert.equal(g.code, 'GG02');
+  assert.equal((await game(env, { action: 'join', name: 'Petrova Maria', email: 'maria@firma.bg' })).code, 'MP01'); // латиница, обърнат ред
+  assert.equal((await game(env, { action: 'join', name: 'Иван Иванов', email: 'maria@firma.bg' })).status, 'unknown');
+  assert.equal((await game(env, { action: 'join', name: 'Елена Димова', email: 'drug@abv.bg' })).status, 'unknown');
+  assert.equal((await game(env, { action: 'join', name: 'Елена', email: 'elena@abv.bg' })).status, 'invalid'); // иска име и фамилия
+});
+
+test('бонус въпроси (1,5 т.), награди и реклама от екипа, история и класиране за годината', async () => {
+  const env = await setup();
+  const imp = async (slug, startsAt, tickets) => { const r = new Request('https://api.test/api/checkin/import', { method: 'POST', body: JSON.stringify({ eventSlug: slug, eventName: 'HR ' + slug, startsAt, tickets }) }); await handleCheckin(r, env, new URL(r.url), {}, true); };
+  await imp(ev, `${today}T19:00:00+02:00`, [{ code: 'MP01', name: 'Мария Петрова', email: 'maria@firma.bg' }]);
+  const a = await game(env, { action: 'join', code: 'AAA1', name: 'Мария Петрова' });
+  const m = await game(env, { action: 'join', code: 'MP01', name: 'Мария Петрова' });
+
+  assert.equal((await game(env, { action: 'bonus', token: a.token, qid: 0, answer: 'Че звездите влияят' })).status, 'closed');
+  await game(env, { action: 'staff-config', pin: '4321', event: ev, eventConf: { bonusOpen: true, prizes: '1 място: ваучер' }, season: { yearPrize: '', promo: { title: 'HR:Rush', text: 'Стани ментор', url: 'https://sofiasummit.bg/events/hr-rushforpractice/' } } });
+  assert.equal((await game(env, { action: 'bonus', token: a.token, qid: 3, answer: '7' })).status, 'invalid');
+  await game(env, { action: 'bonus', token: a.token, qid: 3, answer: '5' });
+  const me = await game(env, { action: 'bonus', token: a.token, qid: 4, answer: 'Повече време за нетуъркинг' });
+  assert.equal(me.points, 3);                        // 2 × 1,5
+  assert.equal(me.bonusOpen, true); assert.equal(me.prizes, '1 място: ваучер'); assert.equal(me.promo.title, 'HR:Rush');
+  assert.deepEqual(me.bonus.filter((b) => b.answered).map((b) => b.qid), [3, 4]);
+  const staff = await game(env, { action: 'staff-list', pin: '4321', event: ev });
+  assert.equal(staff.bonus[4].answers[0].answer, 'Повече време за нетуъркинг');
+
+  // История и година: старата среща в същата година + днешната; Мария (по имейл) събира точки от двете
+  const old = `${today.slice(0, 4)}-01-05`, oldEv = 'hr-old';
+  await imp(oldEv, `${old}T19:00:00+02:00`, [{ code: 'OLD1', name: 'Мария Петрова', email: 'MARIA@firma.bg' }, { code: 'OLD2', name: 'Петър Петров', email: 'p@x.bg' }]);
+  env.DB.raw.exec(`INSERT INTO game_config (key, value, updated_at) VALUES ('event:${oldEv}', '{"bonusOpen":true}', 'x')`);
+  const o1 = await game(env, { action: 'join', code: 'OLD1', name: 'Мария Петрова' });
+  await game(env, { action: 'join', code: 'OLD2', name: 'Петър Петров' });
+  await game(env, { action: 'bonus', token: o1.token, qid: 0, answer: 'Много интересно' });
+  await game(env, { action: 'bonus', token: m.token, qid: 1, answer: 'Разбрах много' });
+  const res = await game(env, { action: 'results' });
+  assert.equal(res.events.length, 2); assert.equal(res.events[0].slug, ev);   // най-новата първа
+  assert.equal(res.events[0].top[0].name, 'Мария П.');
+  const year = await game(env, { action: 'season', year: today.slice(0, 4) });
+  assert.ok(year.top.some((r) => r.name === 'Мария П.' && r.points === 3 && r.events === 2)); // maria@ от две срещи: 1,5 + 1,5; AAA1 е без имейл → отделно, по име
+  assert.equal(shortName('Иван Петров Иванов'), 'Иван И.');
 });

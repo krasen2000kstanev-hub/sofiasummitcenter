@@ -21,6 +21,10 @@
     .top10{background:#fff7f4}
     #photo{max-width:100%;max-height:70vh;display:block;margin:10px auto;border-radius:10px}
     .hidden{display:none}
+    label{display:block;margin:10px 0;font-weight:600}label input,label textarea{display:block;width:100%;margin-top:4px;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line)}
+    label.row{display:flex;gap:8px;align-items:center}label.row input{width:auto;display:inline}
+    fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:10px}fieldset input{display:block;width:100%;margin:6px 0}
+    .q{margin:12px 0 4px;font-weight:700}
   </style>
 </head>
 <body>
@@ -32,6 +36,18 @@
   <main>
     <p class="muted" id="msg">Въведи ПИН-а за чекиране.</p>
     <div id="out" class="hidden">
+      <section><h2>Настройки на играта</h2>
+        <label class="row"><input type="checkbox" id="c-bonus"> <b>Бонус въпросите са отворени</b> <span class="muted">(отвори ги след лекцията)</span></label>
+        <label>Награди тази вечер (виждат ги всички играчи)<textarea id="c-prizes" rows="3" placeholder="1 място: …&#10;Топ 10: 20% отстъпка за коктейлите"></textarea></label>
+        <label>Награда за годината (празно = „обявяваме скоро“)<input id="c-year"></label>
+        <fieldset><legend>Реклама в играта (празно заглавие = без реклама)</legend>
+          <input id="c-ptitle" placeholder="Заглавие, напр. Стани ментор в HR:Rush">
+          <input id="c-ptext" placeholder="Кратък текст">
+          <input id="c-purl" placeholder="https://…">
+        </fieldset>
+        <button id="c-save">Запази настройките</button> <span class="muted" id="c-msg"></span>
+      </section>
+      <section><h2>Бонус въпроси и обратна връзка</h2><div id="bonus"></div></section>
       <section><h2>Постове за проверка</h2><div id="posts"></div></section>
       <section><h2>Класиране (топ 10 са оцветени)</h2><div id="rank"></div></section>
       <section><h2>Играчи и тайни отговори</h2><div id="players"></div></section>
@@ -58,11 +74,21 @@ function render(d) {
   if (d.status !== 'ok') { $('msg').textContent = 'Грешен ПИН.'; return; }
   $('msg').textContent = `${d.players.length} играчи · обновява се на всеки 15 секунди`; $('out').classList.remove('hidden');
   $('posts').innerHTML = d.posts.length ? `<table><tr><th>Играч</th><th>С кого</th><th>Линк</th><th>Статус</th><th></th></tr>${d.posts.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.other_name)}</td><td><a href="${esc(p.post_url)}" target="_blank" rel="noopener">отвори ↗</a> · <a href="#" data-photo="${esc(p.code)}|${esc(p.other)}">снимка</a></td><td>${STATUS[p.post_status]}</td><td>${p.post_status === 'pending' ? `<button data-v="approved" data-k="${esc(p.code)}|${esc(p.other)}">Одобри +3</button> <button class="no" data-v="rejected" data-k="${esc(p.code)}|${esc(p.other)}">Откажи</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">Няма изпратени постове.</p>';
+  if (!document.activeElement?.closest?.('section') || !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    $('c-bonus').checked = Boolean(d.event?.bonusOpen); $('c-prizes').value = d.event?.prizes || ''; $('c-year').value = d.season?.yearPrize || '';
+    $('c-ptitle').value = d.season?.promo?.title || ''; $('c-ptext').value = d.season?.promo?.text || ''; $('c-purl').value = d.season?.promo?.url || '';
+  }
+  $('bonus').innerHTML = d.bonus.map((b) => `<p class="q">${esc(b.question)} <span class="muted">(${b.answers.length})</span></p>${b.answers.length ? `<table>${b.answers.map((a) => `<tr><td style="width:180px">${esc(a.name)}</td><td>${esc(a.answer)}</td></tr>`).join('')}</table>` : '<p class="muted">Още няма отговори.</p>'}`).join('');
   $('rank').innerHTML = `<table><tr><th>#</th><th>Име</th><th>Код</th><th>Точки</th></tr>${d.ranking.map((r, i) => `<tr class="${i < 10 ? 'top10' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(r.code)}</td><td><b>${r.points}</b></td></tr>`).join('')}</table>`;
   $('players').innerHTML = `<table><tr><th>Име</th><th>Код</th><th>Въпрос</th><th>Таен отговор</th></tr>${d.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td>${esc(p.question)}</td><td>${p.answer ? esc(p.answer) : '<span class="muted">още не е отговорил/а</span>'}</td></tr>`).join('')}</table>`;
 }
 const refresh = async () => $('event').value && render(await game('staff-list'));
 
+$('c-save').onclick = async () => {
+  const d = await game('staff-config', { eventConf: { bonusOpen: $('c-bonus').checked, prizes: $('c-prizes').value },
+    season: { yearPrize: $('c-year').value, promo: { title: $('c-ptitle').value, text: $('c-ptext').value, url: $('c-purl').value } } });
+  $('c-msg').textContent = d.status === 'ok' ? 'Запазено ✓' : 'Не стана.'; render(d);
+};
 $('go').onclick = async () => { if (await loadEvents()) refresh(); };
 $('event').onchange = refresh;
 document.addEventListener('click', async (e) => {

@@ -36,6 +36,12 @@
     .pill{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f0ede6;white-space:nowrap}
     .hidden{display:none!important}
     .rules li{padding:2px 0}
+    .hint{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.45}.hint b{letter-spacing:.15em;color:var(--ink)}
+    .prize{border:2px solid var(--coral)}#prizes{white-space:pre-line;font-weight:600}
+    .bonus{background:#fff7f4}.bq{padding:10px 0;border-top:1px solid var(--line)}.bq:first-child{border-top:0}.bq p{margin:0 0 6px;font-weight:700}
+    .rate{display:flex;gap:6px}.rate button{margin:0;padding:10px 0;background:#fff;color:var(--ink);border:1.5px solid var(--line)}.bq button.small{width:auto;padding:9px 18px;margin-top:8px}
+    .promo{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff;background:var(--coral);border:0}.promo .muted{color:#fff;opacity:.85}.promo b{font-size:19px}
+    .switch{display:inline-block;margin-top:10px;font-weight:700;color:var(--coral);font-size:15px}
   </style>
 </head>
 <body>
@@ -44,12 +50,22 @@
     <!-- 1. Вход -->
     <section id="s-join">
       <h1>Запознай се и спечели.</h1>
-      <p class="muted">Влез с името си и кода от билета. Ще получиш таен въпрос.</p>
+      <p class="muted">Влез с името си и кода от билета или с имейла, с който е записан билетът ти. Ще получиш таен въпрос.</p>
       <form class="card" id="f-join">
         <label for="name">Име и фамилия</label>
         <input id="name" autocomplete="name" required placeholder="Мария Петрова">
-        <label for="code">Код от билета</label>
-        <input id="code" class="code-in" maxlength="4" required autocomplete="off" placeholder="AB12">
+        <div id="by-code">
+          <label for="code">Код от билета</label>
+          <input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="AB12">
+          <p class="hint">Кодът е 4 символа (букви и цифри). Намираш го в имейла с билета, до QR кода: „Вашият код за вход: <b>5GA6</b>“. Казват ти го и на входа при чекирането.</p>
+          <a href="#" class="switch" id="to-email">Нямам кода → влизам с имейл</a>
+        </div>
+        <div id="by-email" class="hidden">
+          <label for="email">Имейл, с който е записан билетът</label>
+          <input id="email" type="email" autocomplete="email" placeholder="ime@firma.bg">
+          <p class="hint">Ако някой друг ти е купил билета, напиши имейла, който е посочил за теб (или неговия).</p>
+          <a href="#" class="switch" id="to-code">Имам код → влизам с кода</a>
+        </div>
         <button>Влез в играта</button>
         <p class="msg bad" id="m-join"></p>
       </form>
@@ -75,6 +91,18 @@
         <div class="big" id="me-code"></div>
         <p class="muted">Кажи го на хората, с които се запознаваш.</p>
         <div class="stats"><div><b id="me-points">0</b>точки</div><div><b id="me-place">–</b>място</div><div><b id="me-meets">0</b>познати</div></div>
+      </div>
+
+      <div class="card prize" id="c-prizes">
+        <h2>За какво играем</h2>
+        <div id="prizes"></div>
+        <p class="muted" id="year-prize"></p>
+        <a href="../rezultati/" class="switch">Резултати и класиране за годината →</a>
+      </div>
+
+      <div class="card bonus hidden" id="c-bonus-q">
+        <h2>Бонус въпроси · +<span id="bpts">1,5</span> точки за всеки</h2>
+        <div id="bonus-list"></div>
       </div>
 
       <form class="card" id="f-lookup">
@@ -116,11 +144,14 @@
         <ol id="top"></ol>
       </div>
 
+      <a class="card promo hidden" id="c-promo" target="_blank" rel="noopener"><span class="muted">Още от нас</span><b id="promo-title"></b><span id="promo-text"></span></a>
+
       <div class="card rules">
         <h2>Правила</h2>
         <ul class="muted">
           <li>Верен таен отговор на нов познат: 1 точка.</li>
           <li>Снимка с него/нея: 2 точки.</li>
+          <li>Бонус въпрос за лекцията или обратна връзка: 1,5 точки (отварят се след лекцията).</li>
           <li>Пост в социалните мрежи с таг Sofia Summit Center: 3 точки (след проверка от екипа).</li>
           <li>Топ 10 получават 20% отстъпка за коктейлите тази вечер.</li>
           <li>Първото място печели допълнителна награда.</li>
@@ -144,6 +175,7 @@ async function call(action, body = {}) {
 }
 const show = (id) => ['s-join', 's-answer', 's-game'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pts = (n) => String(n).replace('.', ',');
 const POST = { pending: 'пост: чака проверка', approved: 'пост ✓', rejected: 'пост отказан' };
 
 function render(d) {
@@ -152,15 +184,24 @@ function render(d) {
   if (!d.answered) { $('my-q').textContent = d.question; return show('s-answer'); }
   show('s-game');
   $('me-name').textContent = d.name.split(' ')[0]; $('me-code').textContent = d.code;
-  $('me-points').textContent = d.points; $('me-place').textContent = d.place || '–'; $('me-meets').textContent = d.meets.filter((m) => m.answerOk).length;
+  $('me-points').textContent = pts(d.points); $('me-place').textContent = d.place || '–'; $('me-meets').textContent = d.meets.filter((m) => m.answerOk).length;
   $('meets').innerHTML = d.meets.length ? d.meets.map((m) => `<div class="meet"><span>${esc(m.name)}<br><span class="muted">${m.answerOk ? 'познат ✓' : `не позна още · ${m.attemptsLeft} опита`}${m.photo ? ' · снимка ✓' : ''}${m.post !== 'none' ? ' · ' + POST[m.post] : ''}</span></span><span class="pill">${m.points} т.</span></div>`).join('') : '<p class="muted">Още няма. Запознай се с някого!</p>';
-  $('top').innerHTML = d.top.map((t) => `<li>${esc(t.name)} · <b>${t.points}</b></li>`).join('') || '<li class="muted">Още няма точки.</li>';
+  $('prizes').textContent = d.prizes || 'Наградите за вечерта ще обявим скоро.';
+  $('year-prize').textContent = 'Точките ти от всяка среща се събират в класирането за годината. Награда за първия: ' + (d.yearPrize || 'обявяваме скоро.');
+  if (d.promo) { $('c-promo').classList.remove('hidden'); $('c-promo').href = d.promo.url || '#'; $('promo-title').textContent = d.promo.title; $('promo-text').textContent = d.promo.text || ''; } else $('c-promo').classList.add('hidden');
+  $('c-bonus-q').classList.toggle('hidden', !d.bonusOpen);
+  if (d.bonusOpen && !document.activeElement?.closest?.('#bonus-list')) $('bonus-list').innerHTML = d.bonus.map((b) => b.answered
+    ? `<div class="bq"><p>${esc(b.question)}</p><span class="ok">Отговорено ✓ +1,5</span></div>`
+    : `<div class="bq" data-q="${b.qid}"><p>${esc(b.question)}</p>${b.qid === 3 ? `<div class="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-rate="${n}">${n}</button>`).join('')}</div>` : `<textarea rows="2" maxlength="1000"></textarea><button type="button" class="small">Изпрати</button>`}<p class="msg bad"></p></div>`).join('');
+  $('top').innerHTML = d.top.map((t) => `<li>${esc(t.name)} · <b>${pts(t.points)}</b></li>`).join('') || '<li class="muted">Още няма точки.</li>';
 }
 const refresh = async () => token && render(await call('me'));
 
 $('f-join').onsubmit = async (e) => {
   e.preventDefault(); $('m-join').textContent = '';
-  const d = await call('join', { name: $('name').value, code: $('code').value });
+  const byEmail = !$('by-email').classList.contains('hidden');
+  if (byEmail ? !$('email').value.includes('@') : $('code').value.trim().length < 4) { $('m-join').textContent = byEmail ? 'Напиши имейла си.' : 'Напиши 4-те символа на кода от билета.'; return; }
+  const d = await call('join', byEmail ? { name: $('name').value, email: $('email').value } : { name: $('name').value, code: $('code').value });
   if (d.status !== 'ok') { $('m-join').textContent = d.error || 'Не стана. Опитай пак.'; return; }
   token = d.token; localStorage.setItem(KEY, token); render(d);
 };
@@ -206,6 +247,14 @@ $('b-post').onclick = async () => {
   const d = await call('post', { other, url: $('post').value }), m = $('m-post');
   if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Изпратено. Екипът ще го провери и ще получиш 3 точки.'; render(d); }
   else { m.className = 'msg bad'; m.textContent = d.error || 'Вече е одобрен.'; }
+};
+const mode = (email) => (e) => { e.preventDefault(); $('by-code').classList.toggle('hidden', email); $('by-email').classList.toggle('hidden', !email); $('m-join').textContent = ''; };
+$('to-email').onclick = mode(true); $('to-code').onclick = mode(false);
+$('bonus-list').onclick = async (e) => {
+  const box = e.target.closest('[data-q]'); if (!box || e.target.tagName !== 'BUTTON') return;
+  const answer = e.target.dataset.rate || box.querySelector('textarea')?.value || '';
+  const d = await call('bonus', { qid: Number(box.dataset.q), answer });
+  if (d.status === 'ok') { document.activeElement?.blur(); render(d); } else box.querySelector('.msg').textContent = d.error || 'Не стана.';
 };
 $('logout').onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY); token = ''; show('s-join'); };
 $('code').oninput = $('other').oninput = (e) => (e.target.value = e.target.value.toUpperCase());
