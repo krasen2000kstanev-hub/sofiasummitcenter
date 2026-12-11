@@ -26,6 +26,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="page.css?v=2">
   <style>.hero{--hero-photo:none}.hero-event{margin:0 0 18px;font-size:17px;line-height:1.4;max-width:34ch}.hero-event strong{display:block;color:var(--coral);font-size:13px;letter-spacing:.12em;text-transform:uppercase}.register-place{margin:18px 0 0;line-height:1.6}.register-place a{color:inherit;font-weight:700}</style>
+<style id="group-tickets">
+#ticket-qty{display:block;width:100%;margin-top:8px;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #d8e1df;background:#fff}
+.form-card small{display:block;margin-top:8px;color:#56656b;font-size:13px;line-height:1.4;text-transform:none;letter-spacing:0;font-weight:400}
+.person-card legend{font-weight:700}.opt{text-transform:none;letter-spacing:0;font-weight:400;color:#56656b}.person-card input{display:block;width:100%;margin-top:6px}
+</style>
 <style id="articles-nav">
 .nav-drop{position:relative;display:flex;align-items:center}
 .site-header nav a.nav-articles{background:var(--coral);color:#fff!important;padding:9px 16px;border-radius:999px;font-weight:700}
@@ -306,12 +311,14 @@ a,button{transition:color .2s,background .2s,transform .2s}a:active,button:activ
         <p class="register-place"><strong>Къде:</strong> Sofia Summit Center, ул. „8-ми декември“ 13, София · <a href="https://www.google.com/maps/search/?api=1&amp;query=Sofia%20Summit%20Center%2C%208-%D0%BC%D0%B8%20%D0%B4%D0%B5%D0%BA%D0%B5%D0%BC%D0%B2%D1%80%D0%B8%2013%2C%20%D0%A1%D0%BE%D1%84%D0%B8%D1%8F" target="_blank" rel="noopener noreferrer">Карта ↗</a><br><strong>С кола?</strong> Отбележете във формата, че имате нужда от паркинг.</p>
       </div>
       <form id="registration-form" class="registration-form">
-        <label class="form-card">Име и фамилия <i>*</i><input name="name" type="text" autocomplete="name" placeholder="Вашият отговор" required></label>
+        <label class="form-card">Брой билети <i>*</i><select name="quantity" id="ticket-qty"><option value="1">1 билет · 13 €</option><option value="2">2 билета · 26 €</option><option value="3">3 билета · 39 €</option><option value="4">4 билета · 52 €</option><option value="5">5 билета · 65 €</option></select><small>Записвате и колеги? За всеки човек ще ви поискаме името (позиция и имейл – ако ги знаете). Всеки получава свой билет.</small></label>
+            <label class="form-card">Име и фамилия <i>*</i><input name="name" type="text" autocomplete="name" placeholder="Вашият отговор" required></label>
         <label class="form-card">Позиция<input name="position" type="text" placeholder="Вашият отговор"></label>
         <label class="form-card">Компания<input name="company" type="text" placeholder="Вашият отговор"></label>
         <label class="form-card">Имейл <i>*</i><input name="email" type="email" autocomplete="email" placeholder="Вашият отговор" required></label>
         <label class="form-card">Телефон <i>*</i><input name="phone" type="tel" autocomplete="tel" placeholder="Вашият отговор" required></label>
-        <fieldset class="form-card"><legend>Ако сте с кола, имате ли нужда от паркинг? <i>*</i></legend>
+        <div id="extra-people"></div>
+            <fieldset class="form-card"><legend>Ако сте с кола, имате ли нужда от паркинг? <i>*</i></legend>
           <label class="choice"><input name="parking" type="radio" value="Да" required>Да</label>
           <label class="choice"><input name="parking" type="radio" value="Не">Не</label>
           <label class="choice"><input name="parking" type="radio" value="Не съм с кола">Не съм с кола, ще се забавлявам!</label>

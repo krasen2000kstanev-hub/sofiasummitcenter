@@ -32,7 +32,7 @@ const ev = 'bulgarian-hr-network-' + today;
 async function setup() {
   const env = { DB: makeDb(), CHECKIN_PIN: '4321' };
   env.DB.raw.exec((await readFile(new URL('../schema.sql', import.meta.url), 'utf8')).replace('  organization TEXT,\n', ''));
-  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql', '0041_game.sql', '0042_game_season.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
+  for (const m of ['0038_national_youth_summit.sql', '0039_checkin.sql', '0040_tombola.sql', '0041_game.sql', '0042_game_season.sql', '0043_hr_groups.sql']) env.DB.raw.exec(await readFile(new URL(`../migrations/${m}`, import.meta.url), 'utf8'));
   const tickets = [{ code: 'AAA1', name: 'Мария Петрова' }, { code: 'BBB2', name: 'Иван Иванов' }, { code: 'CCC3', name: 'Петя Колева' }];
   const req = new Request('https://api.test/api/checkin/import', { method: 'POST', body: JSON.stringify({ eventSlug: ev, eventName: 'HR', startsAt: `${today}T19:00:00+02:00`, tickets }) });
   await handleCheckin(req, env, new URL(req.url), {}, true);
@@ -52,15 +52,15 @@ test('answersMatch: толеранс за главни букви, латини�
 
 test('игра: вход, таен отговор, запознанство, снимка, пост и класиране', async () => {
   const env = await setup();
-  assert.equal((await game(env, { action: 'join', code: 'aaa1', name: 'Мария' })).status, 'invalid'); // иска име и фамилия
-  assert.equal((await game(env, { action: 'join', code: 'ZZZZ', name: 'Някой Друг' })).status, 'unknown');
+  assert.equal((await game(env, { action: 'join', code: 'aaa1', name: 'Мария', email: 'paaa1@test.bg' })).status, 'invalid'); // иска име и фамилия
+  assert.equal((await game(env, { action: 'join', code: 'ZZZZ', name: 'Някой Друг', email: 'pzzzz@test.bg' })).status, 'unknown');
 
-  const a = await game(env, { action: 'join', code: 'aaa1', name: 'Мария Петрова' });
-  const b = await game(env, { action: 'join', code: 'BBB2', name: 'Иван Иванов' });
+  const a = await game(env, { action: 'join', code: 'aaa1', name: 'Мария Петрова', email: 'paaa1@test.bg' });
+  const b = await game(env, { action: 'join', code: 'BBB2', name: 'Иван Иванов', email: 'pbbb2@test.bg' });
   assert.equal(a.status, 'ok'); assert.ok(a.token); assert.ok(QUESTIONS.includes(a.question));
   assert.notEqual(a.question, b.question);                                              // въпросите се разпределят
-  assert.equal((await game(env, { action: 'join', code: 'AAA1', name: 'Друг Човек' })).status, 'taken');
-  assert.equal((await game(env, { action: 'join', code: 'AAA1', name: 'мария петрова' })).token, a.token); // същият от нов телефон
+  assert.equal((await game(env, { action: 'join', code: 'AAA1', name: 'Друг Човек', email: 'paaa1@test.bg' })).status, 'taken');
+  assert.equal((await game(env, { action: 'join', code: 'AAA1', name: 'мария петрова', email: 'paaa1@test.bg' })).token, a.token); // същият от нов телефон
 
   // Още не е отговорил → не може да бъде познат
   assert.equal((await game(env, { action: 'lookup', token: a.token, other: 'BBB2' })).status, 'unanswered');
@@ -81,7 +81,7 @@ test('игра: вход, таен отговор, запознанство, с�
   assert.equal(posted.meets[0].post, 'pending');
 
   // Изчерпани опити
-  const c = await game(env, { action: 'join', code: 'CCC3', name: 'Петя Колева' });
+  const c = await game(env, { action: 'join', code: 'CCC3', name: 'Петя Колева', email: 'pccc3@test.bg' });
   for (let i = 0; i < 3; i++) await game(env, { action: 'guess', token: c.token, other: 'BBB2', answer: 'не знам' });
   assert.equal((await game(env, { action: 'guess', token: c.token, other: 'BBB2', answer: 'Рекси' })).status, 'noattempts');
 
@@ -107,17 +107,23 @@ test('вход с име + имейл: намира билета, вкл. +1 н�
   const g = await game(env, { action: 'join', name: 'георги георгиев', email: 'Maria@Firma.bg' });
   assert.equal(g.status, 'ok'); assert.equal(g.code, 'GG02');
   assert.equal((await game(env, { action: 'join', name: 'Petrova Maria', email: 'maria@firma.bg' })).code, 'MP01'); // латиница, обърнат ред
-  assert.equal((await game(env, { action: 'join', name: 'Иван Иванов', email: 'maria@firma.bg' })).status, 'unknown');
-  assert.equal((await game(env, { action: 'join', name: 'Елена Димова', email: 'drug@abv.bg' })).status, 'unknown');
+  assert.equal((await game(env, { action: 'join', name: 'Иван Иванов', email: 'maria@firma.bg', noBuyer: true })).status, 'unknown');
+  assert.equal((await game(env, { action: 'join', name: 'Елена Димова', email: 'drug@abv.bg' })).status, 'needbuyer');        // +1 → пита за купувача
+  const guest = await game(env, { action: 'join', name: 'Георги Георгиев', email: 'georgi@lichen.bg', buyerEmail: 'maria@firma.bg', invite: true });
+  assert.equal(guest.code, 'GG02');                                                                                        // личен имейл + имейла на купувача
   assert.equal((await game(env, { action: 'join', name: 'Елена', email: 'elena@abv.bg' })).status, 'invalid'); // иска име и фамилия
+  assert.equal((await game(env, { action: 'join', code: 'EL03', name: 'Елена Димова' })).status, 'invalid');  // без личен имейл не влиза
+  const staff = await game(env, { action: 'staff-list', pin: '4321', event: ev });
+  const g2 = staff.players.find((p) => p.code === 'GG02');
+  assert.equal(g2.email, 'georgi@lichen.bg'); assert.equal(g2.invite, true);
 });
 
 test('бонус въпроси (1,5 т.), награди и реклама от екипа, история и класиране за годината', async () => {
   const env = await setup();
   const imp = async (slug, startsAt, tickets) => { const r = new Request('https://api.test/api/checkin/import', { method: 'POST', body: JSON.stringify({ eventSlug: slug, eventName: 'HR ' + slug, startsAt, tickets }) }); await handleCheckin(r, env, new URL(r.url), {}, true); };
   await imp(ev, `${today}T19:00:00+02:00`, [{ code: 'MP01', name: 'Мария Петрова', email: 'maria@firma.bg' }]);
-  const a = await game(env, { action: 'join', code: 'AAA1', name: 'Мария Петрова' });
-  const m = await game(env, { action: 'join', code: 'MP01', name: 'Мария Петрова' });
+  const a = await game(env, { action: 'join', code: 'AAA1', name: 'Мария Петрова', email: 'paaa1@test.bg' });
+  const m = await game(env, { action: 'join', code: 'MP01', name: 'Мария Петрова', email: 'maria@firma.bg' });
 
   assert.equal((await game(env, { action: 'bonus', token: a.token, qid: 0, answer: 'Че звездите влияят' })).status, 'closed');
   await game(env, { action: 'staff-config', pin: '4321', event: ev, eventConf: { bonusOpen: true, prizes: '1 място: ваучер' }, season: { yearPrize: '', promo: { title: 'HR:Rush', text: 'Стани ментор', url: 'https://sofiasummit.bg/events/hr-rushforpractice/' } } });
@@ -134,8 +140,8 @@ test('бонус въпроси (1,5 т.), награди и реклама от
   const old = `${today.slice(0, 4)}-01-05`, oldEv = 'hr-old';
   await imp(oldEv, `${old}T19:00:00+02:00`, [{ code: 'OLD1', name: 'Мария Петрова', email: 'MARIA@firma.bg' }, { code: 'OLD2', name: 'Петър Петров', email: 'p@x.bg' }]);
   env.DB.raw.exec(`INSERT INTO game_config (key, value, updated_at) VALUES ('event:${oldEv}', '{"bonusOpen":true}', 'x')`);
-  const o1 = await game(env, { action: 'join', code: 'OLD1', name: 'Мария Петрова' });
-  await game(env, { action: 'join', code: 'OLD2', name: 'Петър Петров' });
+  const o1 = await game(env, { action: 'join', code: 'OLD1', name: 'Мария Петрова', email: 'Maria@Firma.bg' });
+  await game(env, { action: 'join', code: 'OLD2', name: 'Петър Петров', email: 'pold2@test.bg' });
   await game(env, { action: 'bonus', token: o1.token, qid: 0, answer: 'Много интересно' });
   await game(env, { action: 'bonus', token: m.token, qid: 1, answer: 'Разбрах много' });
   const res = await game(env, { action: 'results' });

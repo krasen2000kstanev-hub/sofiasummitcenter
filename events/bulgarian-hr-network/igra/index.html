@@ -41,6 +41,7 @@
     .bonus{background:#fff7f4}.bq{padding:10px 0;border-top:1px solid var(--line)}.bq:first-child{border-top:0}.bq p{margin:0 0 6px;font-weight:700}
     .rate{display:flex;gap:6px}.rate button{margin:0;padding:10px 0;background:#fff;color:var(--ink);border:1.5px solid var(--line)}.bq button.small{width:auto;padding:9px 18px;margin-top:8px}
     .promo{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff;background:var(--coral);border:0}.promo .muted{color:#fff;opacity:.85}.promo b{font-size:19px}
+    .opt{font-weight:400;color:var(--muted)}.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin-top:14px}.check input{width:auto;margin-top:3px}
     .switch{display:inline-block;margin-top:10px;font-weight:700;color:var(--coral);font-size:15px}
   </style>
 </head>
@@ -50,22 +51,21 @@
     <!-- 1. Вход -->
     <section id="s-join">
       <h1>Запознай се и спечели.</h1>
-      <p class="muted">Влез с името си и кода от билета или с имейла, с който е записан билетът ти. Ще получиш таен въпрос.</p>
+      <p class="muted">Влез с името и имейла си. Ще получиш таен въпрос.</p>
       <form class="card" id="f-join">
         <label for="name">Име и фамилия</label>
         <input id="name" autocomplete="name" required placeholder="Мария Петрова">
-        <div id="by-code">
-          <label for="code">Код от билета</label>
-          <input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="AB12">
-          <p class="hint">Кодът е 4 символа (букви и цифри). Намираш го в имейла с билета, до QR кода: „Вашият код за вход: <b>5GA6</b>“. Казват ти го и на входа при чекирането.</p>
-          <a href="#" class="switch" id="to-email">Нямам кода → влизам с имейл</a>
+        <label for="email">Твоят имейл</label>
+        <input id="email" type="email" autocomplete="email" required placeholder="ime@firma.bg">
+        <p class="hint">По него те пазим в класирането за годината.</p>
+        <label for="code">Код от билета <span class="opt">(по желание)</span></label>
+        <input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="AB12">
+        <p class="hint">4 символа от имейла с билета, до QR кода: „Вашият код за вход: <b>5GA6</b>“. Нямаш го? Остави празно, ще те намерим по имейла.</p>
+        <div id="by-buyer" class="hidden">
+          <label for="buyer">Имейл на човека, който ти купи билета</label>
+          <input id="buyer" type="email" placeholder="kolega@firma.bg">
         </div>
-        <div id="by-email" class="hidden">
-          <label for="email">Имейл, с който е записан билетът</label>
-          <input id="email" type="email" autocomplete="email" placeholder="ime@firma.bg">
-          <p class="hint">Ако някой друг ти е купил билета, напиши имейла, който е посочил за теб (или неговия).</p>
-          <a href="#" class="switch" id="to-code">Имам код → влизам с кода</a>
-        </div>
+        <label class="check"><input type="checkbox" id="invite"> <span>Съгласен/съгласна съм да получавам покани за следващите срещи на Bulgarian HR Network на този имейл.</span></label>
         <button>Влез в играта</button>
         <p class="msg bad" id="m-join"></p>
       </form>
@@ -199,9 +199,10 @@ const refresh = async () => token && render(await call('me'));
 
 $('f-join').onsubmit = async (e) => {
   e.preventDefault(); $('m-join').textContent = '';
-  const byEmail = !$('by-email').classList.contains('hidden');
-  if (byEmail ? !$('email').value.includes('@') : $('code').value.trim().length < 4) { $('m-join').textContent = byEmail ? 'Напиши имейла си.' : 'Напиши 4-те символа на кода от билета.'; return; }
-  const d = await call('join', byEmail ? { name: $('name').value, email: $('email').value } : { name: $('name').value, code: $('code').value });
+  const body = { name: $('name').value, email: $('email').value, code: $('code').value, invite: $('invite').checked };
+  if (!$('by-buyer').classList.contains('hidden')) Object.assign(body, $('buyer').value ? { buyerEmail: $('buyer').value } : { noBuyer: true });
+  const d = await call('join', body);
+  if (d.status === 'needbuyer') { $('by-buyer').classList.remove('hidden'); $('m-join').textContent = d.error; $('buyer').focus(); return; }
   if (d.status !== 'ok') { $('m-join').textContent = d.error || 'Не стана. Опитай пак.'; return; }
   token = d.token; localStorage.setItem(KEY, token); render(d);
 };
@@ -248,8 +249,6 @@ $('b-post').onclick = async () => {
   if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Изпратено. Екипът ще го провери и ще получиш 3 точки.'; render(d); }
   else { m.className = 'msg bad'; m.textContent = d.error || 'Вече е одобрен.'; }
 };
-const mode = (email) => (e) => { e.preventDefault(); $('by-code').classList.toggle('hidden', email); $('by-email').classList.toggle('hidden', !email); $('m-join').textContent = ''; };
-$('to-email').onclick = mode(true); $('to-code').onclick = mode(false);
 $('bonus-list').onclick = async (e) => {
   const box = e.target.closest('[data-q]'); if (!box || e.target.tagName !== 'BUTTON') return;
   const answer = e.target.dataset.rate || box.querySelector('textarea')?.value || '';

@@ -50,7 +50,9 @@
       <section><h2>Бонус въпроси и обратна връзка</h2><div id="bonus"></div></section>
       <section><h2>Постове за проверка</h2><div id="posts"></div></section>
       <section><h2>Класиране (топ 10 са оцветени)</h2><div id="rank"></div></section>
-      <section><h2>Играчи и тайни отговори</h2><div id="players"></div></section>
+      <section><h2>Играчи и тайни отговори</h2>
+        <button id="copy-mails" class="no">Копирай имейлите със съгласие за покани</button> <span class="muted" id="mails-msg"></span>
+        <div id="players"></div></section>
       <section id="ph" class="hidden"><h2>Снимка</h2><img id="photo" alt=""></section>
     </div>
   </main>
@@ -80,7 +82,8 @@ function render(d) {
   }
   $('bonus').innerHTML = d.bonus.map((b) => `<p class="q">${esc(b.question)} <span class="muted">(${b.answers.length})</span></p>${b.answers.length ? `<table>${b.answers.map((a) => `<tr><td style="width:180px">${esc(a.name)}</td><td>${esc(a.answer)}</td></tr>`).join('')}</table>` : '<p class="muted">Още няма отговори.</p>'}`).join('');
   $('rank').innerHTML = `<table><tr><th>#</th><th>Име</th><th>Код</th><th>Точки</th></tr>${d.ranking.map((r, i) => `<tr class="${i < 10 ? 'top10' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(r.code)}</td><td><b>${r.points}</b></td></tr>`).join('')}</table>`;
-  $('players').innerHTML = `<table><tr><th>Име</th><th>Код</th><th>Въпрос</th><th>Таен отговор</th></tr>${d.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td>${esc(p.question)}</td><td>${p.answer ? esc(p.answer) : '<span class="muted">още не е отговорил/а</span>'}</td></tr>`).join('')}</table>`;
+  window.inviteMails = d.players.filter((p) => p.invite && p.email).map((p) => p.email);
+  $('players').innerHTML = `<table><tr><th>Име</th><th>Имейл</th><th>Покани</th><th>Код</th><th>Въпрос</th><th>Таен отговор</th></tr>${d.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.email)}</td><td>${p.invite ? '<span class="ok">да</span>' : '<span class="muted">не</span>'}</td><td>${esc(p.code)}</td><td>${esc(p.question)}</td><td>${p.answer ? esc(p.answer) : '<span class="muted">още не е отговорил/а</span>'}</td></tr>`).join('')}</table>`;
 }
 const refresh = async () => $('event').value && render(await game('staff-list'));
 
@@ -88,6 +91,11 @@ $('c-save').onclick = async () => {
   const d = await game('staff-config', { eventConf: { bonusOpen: $('c-bonus').checked, prizes: $('c-prizes').value },
     season: { yearPrize: $('c-year').value, promo: { title: $('c-ptitle').value, text: $('c-ptext').value, url: $('c-purl').value } } });
   $('c-msg').textContent = d.status === 'ok' ? 'Запазено ✓' : 'Не стана.'; render(d);
+};
+$('copy-mails').onclick = async () => {
+  const list = [...new Set(window.inviteMails || [])];
+  await navigator.clipboard.writeText(list.join(', ')).catch(() => {});
+  $('mails-msg').textContent = `${list.length} имейла са копирани.`;
 };
 $('go').onclick = async () => { if (await loadEvents()) refresh(); };
 $('event').onchange = refresh;

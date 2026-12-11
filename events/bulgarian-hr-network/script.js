@@ -1,5 +1,8 @@
 const API_BASE = window.HR_API_BASE || '';
 const PAYMENT_LINK = 'https://epg.dskbank.bg/sc/YqwigIbIWMnGQnRP';
+// Линк за плащане според броя билети (по 13 € на човек).
+const PAYMENT_LINKS = { 1: PAYMENT_LINK, 2: 'https://epg.dskbank.bg/sc/mtdjqcXXjTCIKfuL', 3: 'https://epg.dskbank.bg/sc/qhSbzMTSOFvuGoXa', 4: 'https://epg.dskbank.bg/sc/fFkInHxYRArssZzC', 5: 'https://epg.dskbank.bg/sc/ZuddFxlXXJjLeUaJ' };
+const EVENTS_API = 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev';
 const form = document.querySelector('#registration-form');
 const status = document.querySelector('.form-status');
 
@@ -23,7 +26,23 @@ menuCloseTargets.forEach((target) => target.addEventListener('click', closeMobil
 mobileMenu?.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMobileMenu));
 window.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMobileMenu(); });
 
-form.addEventListener('submit', async (event) => {
+// Допълнителните хора: задължително е само името; позиция и имейл – ако купувачът ги знае.
+const qty = document.querySelector('#ticket-qty');
+const extra = document.querySelector('#extra-people');
+const renderPeople = () => {
+  if (!qty || !extra) return;
+  const n = Number(qty.value), keep = [...extra.querySelectorAll('input')].map((i) => i.value);
+  extra.innerHTML = Array.from({ length: n - 1 }, (_, i) => `<fieldset class="form-card person-card"><legend>Човек ${i + 2}</legend>
+    <label>Име и фамилия <i>*</i><input data-p="name" type="text" required placeholder="Име и фамилия"></label>
+    <label>Позиция <span class="opt">(по желание)</span><input data-p="position" type="text" placeholder="Ако я знаете"></label>
+    <label>Имейл <span class="opt">(по желание)</span><input data-p="email" type="email" placeholder="Ако го знаете"></label></fieldset>`).join('');
+  [...extra.querySelectorAll('input')].forEach((input, i) => { input.value = keep[i] || ''; });
+  const button = form?.querySelector('button[type="submit"]');
+  if (button) button.innerHTML = `Вземи ${n === 1 ? 'билет' : n + ' билета'} · ${n * 13} € <span>↗</span>`;
+};
+qty?.addEventListener('change', renderPeople);
+
+form?.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!form.reportValidity()) return;
 
@@ -37,12 +56,19 @@ form.addEventListener('submit', async (event) => {
   data.expectations = [...form.querySelectorAll('input[name="expectations"]:checked')].map((input) => input.value);
   data.expectationsOther = data.expectations_other || '';
   data.consent = form.elements.consent.checked;
+  const quantity = Number(qty?.value || 1);
+  const people = [...(extra?.querySelectorAll('.person-card') || [])].map((card) => Object.fromEntries([...card.querySelectorAll('input')].map((i) => [i.dataset.p, i.value.trim()])));
   try {
     const response = await fetch(`${API_BASE}/registrations`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(data)});
     const result = await response.json();
     if (!response.ok) throw new Error(result.errors ? Object.values(result.errors)[0] : 'registration_failed');
     status.textContent = 'Регистрацията е получена. След потвърждение на плащането ще получите билета си по имейл до 24 часа. Пренасочваме към плащане…';
-    window.setTimeout(() => { window.location.href = result.paymentUrl || PAYMENT_LINK; }, 700);
+    if (quantity > 1) {
+      const group = await fetch(`${EVENTS_API}/api/hr-group`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ quantity, buyerEmail: data.email, buyerName: data.name, attendees: people }) });
+      const answer = await group.json();
+      if (!group.ok) throw new Error((answer.errors || ['Провери данните за колегите.'])[0]);
+    }
+    window.setTimeout(() => { window.location.href = PAYMENT_LINKS[quantity] || result.paymentUrl || PAYMENT_LINK; }, 700);
   } catch (error) {
     status.textContent = error.message === 'Failed to fetch' ? 'Временно няма връзка със сървъра. Опитай отново.' : error.message;
   }

@@ -106,15 +106,18 @@ async function ticketByEmail(env, email, name) {
   return rows.find((r) => nameMatch(name, r.full_name)) || null;
 }
 
-/** Вход: име + код от билета, или име + имейл. Първият път дава въпрос (най-рядко раздавания) и ключ за телефона. */
+/** Вход: име + личен имейл (задължителен – за покани и класирането за годината) + код от билета по желание.
+ *  Без код билетът се търси по личния имейл, после по имейла на човека, който е купил билета (за +1). */
 async function join(env, body) {
   let code = clean(body.code, 20).toUpperCase();
-  const name = clean(body.name, 80), email = clean(body.email, 160).toLowerCase();
-  if (name.split(/\s+/).length < 2 || (!code && !email)) return { status: 'invalid', error: 'Напиши име и фамилия и кода от билета или имейла си.' };
+  const name = clean(body.name, 80), email = clean(body.email, 160).toLowerCase(), buyer = clean(body.buyerEmail, 160).toLowerCase();
+  if (name.split(/\s+/).length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: 'invalid', error: 'Напиши име и фамилия и своя имейл.' };
   if (!code) {
-    const byEmail = await ticketByEmail(env, email, name);
-    if (!byEmail) return { status: 'unknown', error: 'Не намерихме билет с това име и имейл. Опитай с кода от билета или се обърни към екипа на входа.' };
-    code = byEmail.ticket_token;
+    const found = (await ticketByEmail(env, email, name)) || (buyer && await ticketByEmail(env, buyer, name));
+    if (!found) return buyer || body.noBuyer
+      ? { status: 'unknown', error: 'Не намерихме билет. Опитай с кода от билета или се обърни към екипа на входа.' }
+      : { status: 'needbuyer', error: 'Не намерихме билет на този имейл. Ако някой друг ти е купил билета, напиши неговия имейл.' };
+    code = found.ticket_token;
   }
   const ticket = await env.DB.prepare(TICKET_SQL).bind(code).first();
   if (!ticket) return { status: 'unknown', error: 'Няма такъв билет. Провери кода.' };
@@ -122,6 +125,7 @@ async function join(env, body) {
   if (found) {
     // Същият човек от нов телефон: пуска се само със същото име, с което е влязъл първия път.
     if (normAnswer(found.name) !== normAnswer(name)) return { status: 'taken', error: 'С този код вече играе друг човек. Обърни се към екипа.' };
+    await env.DB.prepare('UPDATE game_players SET email = ?, invite_ok = MAX(invite_ok, ?) WHERE token = ?').bind(email, body.invite ? 1 : 0, found.token).run();
     return { status: 'ok', token: found.token, ...(await me(env, { token: found.token })) };
   }
   const used = (await env.DB.prepare('SELECT question, COUNT(*) n FROM game_players WHERE event_slug = ? GROUP BY question').bind(ticket.slug).all()).results || [];
@@ -129,9 +133,8 @@ async function join(env, body) {
   const min = Math.min(...counts), pool = counts.map((n, i) => (n === min ? i : -1)).filter((i) => i >= 0);
   const question = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];
   const token = crypto.randomUUID();
-  const mail = email || clean(ticket.email || ticket.buyer_email, 160).toLowerCase();
-  await env.DB.prepare('INSERT INTO game_players (event_slug, code, name, email, token, question, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
-    .bind(ticket.slug, code, name, mail, token, question, now()).run();
+  await env.DB.prepare('INSERT INTO game_players (event_slug, code, name, email, invite_ok, token, question, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
+    .bind(ticket.slug, code, name, email, body.invite ? 1 : 0, token, question, now()).run();
   return join(env, { ...body, code }); // при едновременен вход от два телефона печели първият запис
 }
 
@@ -275,7 +278,7 @@ async function board(env, body) {
 // ----- Екипът (ПИН) -----
 async function staffList(env, body) {
   const slug = clean(body.event, 120);
-  const players = (await env.DB.prepare('SELECT code, name, question, answer, created_at FROM game_players WHERE event_slug = ? ORDER BY created_at').bind(slug).all()).results || [];
+  const players = (await env.DB.prepare('SELECT code, name, email, invite_ok, question, answer, created_at FROM game_players WHERE event_slug = ? ORDER BY created_at').bind(slug).all()).results || [];
   const posts = (await env.DB.prepare(`SELECT m.code, m.other, m.post_url, m.post_status, a.name name, b.name other_name FROM game_meets m
     JOIN game_players a ON a.event_slug = m.event_slug AND a.code = m.code JOIN game_players b ON b.event_slug = m.event_slug AND b.code = m.other
     WHERE m.event_slug = ? AND m.post_status != 'none' ORDER BY m.post_status = 'pending' DESC, m.updated_at DESC`).bind(slug).all()).results || [];
@@ -284,7 +287,7 @@ async function staffList(env, body) {
     status: 'ok', ranking: await scores(env, slug), posts,
     event: await getConf(env, `event:${slug}`), season: await getConf(env, 'season'),
     bonus: BONUS.map((q, qid) => ({ qid, question: q, answers: bonusRows.filter((r) => r.qid === qid).map((r) => ({ name: r.name, code: r.code, answer: r.answer })) })),
-    players: players.map((p) => ({ code: p.code, name: p.name, question: QUESTIONS[p.question], answer: p.answer || '' }))
+    players: players.map((p) => ({ code: p.code, name: p.name, email: p.email || '', invite: Boolean(p.invite_ok), question: QUESTIONS[p.question], answer: p.answer || '' }))
   };
 }
 async function staffPost(env, body) {
