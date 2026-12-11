@@ -26,6 +26,35 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="page.css?v=2">
   <style>.hero{--hero-photo:none}.hero-event{margin:0 0 18px;font-size:17px;line-height:1.4;max-width:34ch}.hero-event strong{display:block;color:var(--coral);font-size:13px;letter-spacing:.12em;text-transform:uppercase}.register-place{margin:18px 0 0;line-height:1.6}.register-place a{color:inherit;font-weight:700}</style>
+<style id="articles-nav">
+.nav-drop{position:relative;display:flex;align-items:center}
+.site-header nav a.nav-articles{background:var(--coral);color:#fff!important;padding:9px 16px;border-radius:999px;font-weight:700}
+.site-header nav a.nav-articles:hover{background:#d95a47}
+.site-header nav a.nav-photos{background:#172c35;color:#fff!important;padding:9px 16px;border-radius:999px;font-weight:700}
+.site-header nav a.nav-photos:hover{background:#2a4652}
+.mobile-menu-links a.mobile-photos{background:#172c35;color:#fff;border-radius:14px;padding-left:16px;padding-right:16px}
+.nav-sub{display:none;position:absolute;top:100%;right:0;width:340px;padding:10px;margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.12);z-index:50}
+.nav-sub:before{content:"";position:absolute;top:-12px;left:0;right:0;height:12px}
+.nav-drop:hover .nav-sub,.nav-drop:focus-within .nav-sub{display:block}
+.site-header .nav-sub a{display:block;padding:9px 10px;border-radius:10px;color:var(--ink);font-size:14px;line-height:1.35;font-weight:600}
+.site-header .nav-sub a small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--coral);font-weight:700}
+.site-header .nav-sub a:hover{background:#f7f5ef;color:var(--ink)}
+.site-header .nav-sub a.nav-sub-all{color:var(--coral);border-top:1px solid var(--line);border-radius:0;margin-top:4px}
+.mobile-menu-links a.mobile-articles{background:var(--coral);color:#fff;border-radius:14px;padding-left:16px;padding-right:16px}
+.mobile-menu-links a.mobile-sub{display:block!important;font-size:15px;padding:8px 0 8px 16px;border-left:3px solid var(--coral);margin-left:6px;line-height:1.3}
+.mobile-menu-links a.mobile-sub small{display:block;margin-top:2px;font-size:11px;color:var(--coral);text-transform:uppercase;letter-spacing:.06em}
+.articles-feature{background:#172c35;color:#fff;padding:90px max(32px,calc((100vw - 1176px)/2))}
+.articles-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:36px}
+.articles-feature h2{color:#fff;margin:10px 0 0}.articles-feature h2 span{color:var(--coral)}
+.articles-all{color:#fff;border:1px solid #fff;border-radius:999px;padding:12px 20px;font-weight:700;text-decoration:none}
+.articles-all:hover{background:#fff;color:#172c35}
+.art-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.art-card{display:flex;flex-direction:column;gap:10px;color:#fff;text-decoration:none}
+.art-card img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:16px}
+.art-date{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--coral);font-weight:700}
+.art-title{font-size:20px;line-height:1.3;font-weight:700}.art-card:hover .art-title{color:var(--coral)}
+@media(max-width:900px){.art-grid{grid-template-columns:1fr}.articles-feature{padding:64px 20px}}
+</style>
 </head>
 <body>
   <a class="skip-link" href="#top">Към съдържанието</a>
@@ -37,7 +66,8 @@
       <a href="#about">За мрежата</a>
       <a href="#guests">Лектори</a>
       <a href="#next-speaker">Следващ лектор</a>
-      <a href="#moments">Моменти</a>
+      <div class="nav-drop"><a class="nav-articles" href="statii/" aria-haspopup="true">Статии <span aria-hidden="true">▾</span></a><div class="nav-sub" role="menu"><a href="statii/hr-otvad-logikata-2026-12-09/"><small>9 декември 2026</small>„HR отвъд логиката“ с Камелия А. Игнатова</a><a href="statii/read-the-room-2026-11-11/"><small>11 ноември 2026</small>„Read the Room. Read the Person.“ с Илияна Търнина</a><a href="statii/impro-prezentatsii-2026-10-28/"><small>28 октомври 2026</small>Импро игри за по-уверени презентации, с Artime</a><a href="statii/hr-profesionalist-badeshte-2026-09-25/"><small>25 септември 2026</small>Какво ще отличава HR професионалиста, с Радослава Кроснева</a><a href="statii/voyna-za-talanti-2026-07-07/"><small>7 юли 2026</small>„Война за таланти?“ с Бойко Проданов</a><a class="nav-sub-all" href="statii/">Всички статии →</a></div></div>
+      <div class="nav-drop"><a class="nav-photos" href="#moments" aria-haspopup="true">Снимки <span aria-hidden="true">▾</span></a><div class="nav-sub" role="menu"><a href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-09-12-52e11b" target="_blank" rel="noopener noreferrer"><small>9 декември 2026</small>„HR отвъд логиката“ ↗</a><a href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-11-11-b56610" target="_blank" rel="noopener noreferrer"><small>11 ноември 2026</small>„Read the Room. Read the Person.“ ↗</a><a href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-28-10-fde3b4" target="_blank" rel="noopener noreferrer"><small>28 октомври 2026</small>Импро игри за презентации ↗</a><a href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-d33703" target="_blank" rel="noopener noreferrer"><small>25 септември 2026</small>Бъдещето на HR професията ↗</a><a href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-e4f128" target="_blank" rel="noopener noreferrer"><small>7 юли 2026</small>„Война за таланти?“ ↗</a></div></div>
       <a class="nav-cta" href="#register">Запиши се <span>↗</span></a>
     </nav>
     <button class="menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Отвори меню">
@@ -54,7 +84,10 @@
       <a href="#about">За мрежата <span>↘</span></a>
       <a href="#guests">Лектори <span>↘</span></a>
       <a href="#next-speaker">Следващ лектор <span>↘</span></a>
-      <a href="#moments">Моменти <span>↘</span></a>
+      <a class="mobile-photos" href="#moments">Снимки от срещите <span>↘</span></a>
+      <a class="mobile-sub" href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-09-12-52e11b" target="_blank" rel="noopener noreferrer">„HR отвъд логиката“ ↗ <small>9 декември 2026</small></a><a class="mobile-sub" href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-11-11-b56610" target="_blank" rel="noopener noreferrer">„Read the Room. Read the Person.“ ↗ <small>11 ноември 2026</small></a><a class="mobile-sub" href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-28-10-fde3b4" target="_blank" rel="noopener noreferrer">Импро игри за презентации ↗ <small>28 октомври 2026</small></a><a class="mobile-sub" href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-d33703" target="_blank" rel="noopener noreferrer">Бъдещето на HR професията ↗ <small>25 септември 2026</small></a><a class="mobile-sub" href="https://krasen2000kstanev-hub.github.io/Pixiset--/gallery.html?slug=hr-sreshta-e4f128" target="_blank" rel="noopener noreferrer">„Война за таланти?“ ↗ <small>7 юли 2026</small></a>
+      <a class="mobile-articles" href="statii/">Статии от срещите <span>→</span></a>
+      <a class="mobile-sub" href="statii/hr-otvad-logikata-2026-12-09/">„HR отвъд логиката“ с Камелия А. Игнатова <small>9 декември 2026</small></a><a class="mobile-sub" href="statii/read-the-room-2026-11-11/">„Read the Room. Read the Person.“ с Илияна Търнина <small>11 ноември 2026</small></a><a class="mobile-sub" href="statii/impro-prezentatsii-2026-10-28/">Импро игри за по-уверени презентации, с Artime <small>28 октомври 2026</small></a><a class="mobile-sub" href="statii/hr-profesionalist-badeshte-2026-09-25/">Какво ще отличава HR професионалиста, с Радослава Кроснева <small>25 септември 2026</small></a><a class="mobile-sub" href="statii/voyna-za-talanti-2026-07-07/">„Война за таланти?“ с Бойко Проданов <small>7 юли 2026</small></a>
       <a class="mobile-menu-cta" href="#register">Запиши се <span>↗</span></a>
     </nav>
   </aside>
@@ -194,6 +227,11 @@
           <figure class="gallery-card gallery-small event-photo"><img loading="lazy" decoding="async" src="event-previous-event-people.webp" width="1024" height="576" alt="Гости на HR събитие"><figcaption>Нови връзки · 7 юли 2026</figcaption></figure>
       </div>
     </section>
+    <section class="articles-feature section" id="articles" aria-labelledby="articles-title">
+      <div class="articles-head"><div><div class="section-label">Статии</div><h2 id="articles-title">Прочети как<br><span>минаха срещите.</span></h2></div><a class="articles-all" href="statii/">Всички статии →</a></div>
+      <div class="art-grid"><a class="art-card" href="statii/hr-otvad-logikata-2026-12-09/"><img src="assets/events/hr-2026-12-09-stage-960.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="art-date">9 декември 2026</span><span class="art-title">„HR отвъд логиката“ с Камелия А. Игнатова</span></a><a class="art-card" href="statii/read-the-room-2026-11-11/"><img src="assets/events/hr-2026-11-11-stage-960.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="art-date">11 ноември 2026</span><span class="art-title">„Read the Room. Read the Person.“ с Илияна Търнина</span></a><a class="art-card" href="statii/impro-prezentatsii-2026-10-28/"><img src="assets/events/hr-2026-10-28-group-960.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="art-date">28 октомври 2026</span><span class="art-title">Импро игри за по-уверени презентации, с Artime</span></a></div>
+    </section>
+
 
     <section class="register section" id="register">
       <div class="register-copy">
