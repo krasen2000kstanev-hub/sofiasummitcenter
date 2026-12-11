@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Игра: Запознай се · Bulgarian HR Network</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#172c35;--coral:#e0654f;--cream:#f8f6f0;--line:#e3e1da;--muted:#5f6b70;--green:#2f8f5b}
+    *{box-sizing:border-box}html{overflow-x:hidden}
+    body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.5 'Onest',system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+    header{background:var(--ink);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
+    header img{width:40px;height:40px}header b{font-size:16px}
+    main{max-width:520px;margin:0 auto;padding:18px}
+    h1{font-size:28px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.02em}h2{font-size:20px;margin:0 0 10px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+    .dark{background:var(--ink);color:#fff;border:0}
+    label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+    input,textarea{width:100%;font:inherit;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+    input:focus,textarea:focus{outline:3px solid var(--coral);outline-offset:1px;border-color:transparent}
+    .code-in{text-transform:uppercase;letter-spacing:.3em;font-weight:800;font-size:22px;text-align:center}
+    button{width:100%;font:700 17px 'Onest',sans-serif;padding:14px;border:0;border-radius:999px;background:var(--coral);color:#fff;margin-top:14px;cursor:pointer}
+    button.ghost{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+    button:disabled{opacity:.6}
+    .q{font-size:21px;font-weight:800;line-height:1.3;margin:6px 0}
+    .big{font-size:40px;font-weight:800;letter-spacing:.2em}
+    .muted{color:var(--muted);font-size:15px}.dark .muted{color:#c9d3d6}
+    .msg{margin-top:10px;font-weight:600}.ok{color:var(--green)}.bad{color:#c0392b}
+    .stats{display:flex;gap:10px}.stats div{flex:1;background:rgba(255,255,255,.1);border-radius:14px;padding:10px;text-align:center}.stats b{display:block;font-size:26px}
+    ol{padding-left:22px;margin:0}li{padding:4px 0}
+    .meet{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.meet:first-child{border-top:0}
+    .pill{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f0ede6;white-space:nowrap}
+    .hidden{display:none!important}
+    .rules li{padding:2px 0}
+  </style>
+</head>
+<body>
+  <header><img src="../assets/hr-bulgaria-network-logo-160.webp" alt=""><b>Bulgarian HR Network · Игра</b></header>
+  <main>
+    <!-- 1. Вход -->
+    <section id="s-join">
+      <h1>Запознай се и спечели.</h1>
+      <p class="muted">Влез с името си и кода от билета. Ще получиш таен въпрос.</p>
+      <form class="card" id="f-join">
+        <label for="name">Име и фамилия</label>
+        <input id="name" autocomplete="name" required placeholder="Мария Петрова">
+        <label for="code">Код от билета</label>
+        <input id="code" class="code-in" maxlength="4" required autocomplete="off" placeholder="AB12">
+        <button>Влез в играта</button>
+        <p class="msg bad" id="m-join"></p>
+      </form>
+    </section>
+
+    <!-- 2. Таен отговор -->
+    <section id="s-answer" class="hidden">
+      <h1>Твоят таен въпрос</h1>
+      <form class="card" id="f-answer">
+        <p class="q" id="my-q"></p>
+        <label for="ans">Твоят отговор</label>
+        <textarea id="ans" rows="2" maxlength="200" required></textarea>
+        <p class="muted">Не го казвай на никого. Другите ще трябва да те питат, за да спечелят точки.</p>
+        <button>Запиши тайния отговор</button>
+        <p class="msg bad" id="m-answer"></p>
+      </form>
+    </section>
+
+    <!-- 3. Играта -->
+    <section id="s-game" class="hidden">
+      <div class="card dark">
+        <p class="muted">Здравей, <span id="me-name"></span>! Твоят код:</p>
+        <div class="big" id="me-code"></div>
+        <p class="muted">Кажи го на хората, с които се запознаваш.</p>
+        <div class="stats"><div><b id="me-points">0</b>точки</div><div><b id="me-place">–</b>място</div><div><b id="me-meets">0</b>познати</div></div>
+      </div>
+
+      <form class="card" id="f-lookup">
+        <h2>Нов познат</h2>
+        <label for="other">Неговият/нейният код</label>
+        <input id="other" class="code-in" maxlength="4" required autocomplete="off" placeholder="CD34">
+        <button>Виж тайния въпрос</button>
+        <p class="msg bad" id="m-lookup"></p>
+      </form>
+
+      <form class="card hidden" id="f-guess">
+        <p class="muted"><span id="o-name"></span> има тайния въпрос:</p>
+        <p class="q" id="o-q"></p>
+        <p class="muted">Задай го на глас и напиши отговора.</p>
+        <label for="guess">Отговорът</label>
+        <input id="guess" required autocomplete="off">
+        <button>Провери (+1 точка)</button>
+        <p class="msg" id="m-guess"></p>
+      </form>
+
+      <div class="card hidden" id="c-bonus">
+        <h2>Още точки с <span class="o-name2"></span></h2>
+        <label for="photo">Снимай се заедно и качи снимката (+2)</label>
+        <input type="file" id="photo" accept="image/*" capture="environment">
+        <p class="msg" id="m-photo"></p>
+        <label for="post">Сподели снимката в социалните мрежи с таг Sofia Summit Center и постави линка (+3)</label>
+        <input id="post" type="url" placeholder="https://www.instagram.com/p/…">
+        <button class="ghost" id="b-post" type="button">Изпрати линка за проверка</button>
+        <p class="msg" id="m-post"></p>
+      </div>
+
+      <div class="card">
+        <h2>Моите запознанства</h2>
+        <div id="meets"><p class="muted">Още няма. Запознай се с някого!</p></div>
+      </div>
+
+      <div class="card">
+        <h2>Класиране · топ 10</h2>
+        <ol id="top"></ol>
+      </div>
+
+      <div class="card rules">
+        <h2>Правила</h2>
+        <ul class="muted">
+          <li>Верен таен отговор на нов познат: 1 точка.</li>
+          <li>Снимка с него/нея: 2 точки.</li>
+          <li>Пост в социалните мрежи с таг Sofia Summit Center: 3 точки (след проверка от екипа).</li>
+          <li>Топ 10 получават 20% отстъпка за коктейлите тази вечер.</li>
+          <li>Първото място печели допълнителна награда.</li>
+          <li>Един човек печели само една награда за вечерта.</li>
+        </ul>
+      </div>
+      <p class="muted" style="text-align:center"><a href="#" id="logout" style="color:inherit">Изход от този телефон</a></p>
+    </section>
+  </main>
+<script>
+const API = new URLSearchParams(location.search).get('api') || 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/game';
+const KEY = 'hrn-game-token';
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem(KEY) || '', other = '';
+
+async function call(action, body = {}) {
+  try {
+    const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token, ...body }) });
+    return await res.json();
+  } catch { return { status: 'net', error: 'Няма връзка. Опитай пак.' }; }
+}
+const show = (id) => ['s-join', 's-answer', 's-game'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const POST = { pending: 'пост: чака проверка', approved: 'пост ✓', rejected: 'пост отказан' };
+
+function render(d) {
+  if (d.status === 'login') { localStorage.removeItem(KEY); token = ''; return show('s-join'); }
+  if (d.status !== 'ok') return;
+  if (!d.answered) { $('my-q').textContent = d.question; return show('s-answer'); }
+  show('s-game');
+  $('me-name').textContent = d.name.split(' ')[0]; $('me-code').textContent = d.code;
+  $('me-points').textContent = d.points; $('me-place').textContent = d.place || '–'; $('me-meets').textContent = d.meets.filter((m) => m.answerOk).length;
+  $('meets').innerHTML = d.meets.length ? d.meets.map((m) => `<div class="meet"><span>${esc(m.name)}<br><span class="muted">${m.answerOk ? 'познат ✓' : `не позна още · ${m.attemptsLeft} опита`}${m.photo ? ' · снимка ✓' : ''}${m.post !== 'none' ? ' · ' + POST[m.post] : ''}</span></span><span class="pill">${m.points} т.</span></div>`).join('') : '<p class="muted">Още няма. Запознай се с някого!</p>';
+  $('top').innerHTML = d.top.map((t) => `<li>${esc(t.name)} · <b>${t.points}</b></li>`).join('') || '<li class="muted">Още няма точки.</li>';
+}
+const refresh = async () => token && render(await call('me'));
+
+$('f-join').onsubmit = async (e) => {
+  e.preventDefault(); $('m-join').textContent = '';
+  const d = await call('join', { name: $('name').value, code: $('code').value });
+  if (d.status !== 'ok') { $('m-join').textContent = d.error || 'Не стана. Опитай пак.'; return; }
+  token = d.token; localStorage.setItem(KEY, token); render(d);
+};
+$('f-answer').onsubmit = async (e) => {
+  e.preventDefault();
+  const d = await call('answer', { answer: $('ans').value });
+  if (d.status !== 'ok') { $('m-answer').textContent = d.error || 'Не стана. Опитай пак.'; return; }
+  render(d);
+};
+$('f-lookup').onsubmit = async (e) => {
+  e.preventDefault(); $('m-lookup').textContent = ''; $('f-guess').classList.add('hidden'); $('c-bonus').classList.add('hidden');
+  const d = await call('lookup', { other: $('other').value });
+  if (d.status !== 'ok') { $('m-lookup').textContent = d.error || 'Не стана.'; return; }
+  other = d.other; $('o-name').textContent = d.name; $('o-q').textContent = d.question; document.querySelectorAll('.o-name2').forEach((n) => (n.textContent = d.name));
+  $('m-guess').textContent = ''; $('guess').value = '';
+  if (d.answerOk) { $('c-bonus').classList.remove('hidden'); $('m-lookup').innerHTML = `<span class="ok">Вече позна ${esc(d.name)}. Можеш да вземеш още точки.</span>`; return; }
+  if (d.attemptsLeft <= 0) { $('m-lookup').textContent = `Нямаш повече опити за ${d.name}.`; return; }
+  $('f-guess').classList.remove('hidden'); $('guess').focus();
+};
+$('f-guess').onsubmit = async (e) => {
+  e.preventDefault();
+  const d = await call('guess', { other, answer: $('guess').value }), m = $('m-guess');
+  if (d.status === 'correct' || d.status === 'already') {
+    m.className = 'msg ok'; m.textContent = `Браво! +1 точка за ${d.name}.`;
+    $('f-guess').classList.add('hidden'); $('c-bonus').classList.remove('hidden'); $('m-lookup').innerHTML = `<span class="ok">Браво! +1 точка за ${esc(d.name)}.</span>`;
+  } else if (d.status === 'wrong') { m.className = 'msg bad'; m.textContent = `Не е това. Остават ${d.attemptsLeft} опита.`; if (d.attemptsLeft <= 0) $('f-guess').classList.add('hidden'); }
+  else { m.className = 'msg bad'; m.textContent = d.error || 'Нямаш повече опити.'; }
+  refresh();
+};
+// Снимката се смалява на телефона (до 1000 px), за да се качва бързо.
+$('photo').onchange = async () => {
+  const file = $('photo').files[0], m = $('m-photo'); if (!file) return;
+  m.className = 'msg'; m.textContent = 'Качваме снимката…';
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const d = await call('photo', { other, photo: c.toDataURL('image/jpeg', 0.72) });
+  if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Снимката е качена. +2 точки!'; render(d); }
+  else { m.className = 'msg bad'; m.textContent = d.error || 'Не стана. Опитай пак.'; }
+};
+$('b-post').onclick = async () => {
+  const d = await call('post', { other, url: $('post').value }), m = $('m-post');
+  if (d.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Изпратено. Екипът ще го провери и ще получиш 3 точки.'; render(d); }
+  else { m.className = 'msg bad'; m.textContent = d.error || 'Вече е одобрен.'; }
+};
+$('logout').onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY); token = ''; show('s-join'); };
+$('code').oninput = $('other').oninput = (e) => (e.target.value = e.target.value.toUpperCase());
+
+refresh(); setInterval(refresh, 20000);
+</script>
+</body>
+</html>

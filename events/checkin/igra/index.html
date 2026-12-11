@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Игра · екип</title>
+  <style>
+    :root{--ink:#172c35;--coral:#e0654f;--line:#e3e1da;--muted:#5f6b70;--green:#2f8f5b}
+    *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:#f8f6f0}
+    header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    header b{font-size:17px;margin-right:auto}
+    main{max-width:1100px;margin:0 auto;padding:16px}
+    input,select,button{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line)}
+    button{background:var(--coral);color:#fff;border:0;font-weight:700;cursor:pointer}
+    button.no{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+    section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;overflow-x:auto}
+    h2{margin:0 0 10px;font-size:18px}
+    table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted);text-transform:uppercase;border-top:0}
+    .muted{color:var(--muted)}.ok{color:var(--green);font-weight:700}
+    .top10{background:#fff7f4}
+    #photo{max-width:100%;max-height:70vh;display:block;margin:10px auto;border-radius:10px}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <header><b>Игра „Запознай се“ · екип</b>
+    <input id="pin" type="password" inputmode="numeric" placeholder="ПИН" size="6">
+    <select id="event"></select>
+    <button id="go">Покажи</button>
+  </header>
+  <main>
+    <p class="muted" id="msg">Въведи ПИН-а за чекиране.</p>
+    <div id="out" class="hidden">
+      <section><h2>Постове за проверка</h2><div id="posts"></div></section>
+      <section><h2>Класиране (топ 10 са оцветени)</h2><div id="rank"></div></section>
+      <section><h2>Играчи и тайни отговори</h2><div id="players"></div></section>
+      <section id="ph" class="hidden"><h2>Снимка</h2><img id="photo" alt=""></section>
+    </div>
+  </main>
+<script>
+const BASE = new URLSearchParams(location.search).get('api') || 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev';
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('pin').value = sessionStorage.getItem('checkin-pin') || '';
+const post = async (path, body) => (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: $('pin').value, ...body }) })).json();
+const game = (action, extra = {}) => post('/api/game', { action, event: $('event').value, ...extra });
+const STATUS = { pending: 'чака', approved: '<span class="ok">одобрен</span>', rejected: 'отказан' };
+
+async function loadEvents() {
+  const d = await post('/api/checkin', { action: 'events' });
+  if (d.status !== 'ok') { $('msg').textContent = d.status === 'locked' ? 'Твърде много грешни ПИН-ове. Изчакай 10 минути.' : 'Грешен ПИН.'; return false; }
+  sessionStorage.setItem('checkin-pin', $('pin').value);
+  $('event').innerHTML = d.events.map((e) => `<option value="${esc(e.slug)}"${e.slug === d.current ? ' selected' : ''}>${esc(e.name)} · ${esc(e.date)}</option>`).join('');
+  return true;
+}
+function render(d) {
+  if (d.status !== 'ok') { $('msg').textContent = 'Грешен ПИН.'; return; }
+  $('msg').textContent = `${d.players.length} играчи · обновява се на всеки 15 секунди`; $('out').classList.remove('hidden');
+  $('posts').innerHTML = d.posts.length ? `<table><tr><th>Играч</th><th>С кого</th><th>Линк</th><th>Статус</th><th></th></tr>${d.posts.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.other_name)}</td><td><a href="${esc(p.post_url)}" target="_blank" rel="noopener">отвори ↗</a> · <a href="#" data-photo="${esc(p.code)}|${esc(p.other)}">снимка</a></td><td>${STATUS[p.post_status]}</td><td>${p.post_status === 'pending' ? `<button data-v="approved" data-k="${esc(p.code)}|${esc(p.other)}">Одобри +3</button> <button class="no" data-v="rejected" data-k="${esc(p.code)}|${esc(p.other)}">Откажи</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">Няма изпратени постове.</p>';
+  $('rank').innerHTML = `<table><tr><th>#</th><th>Име</th><th>Код</th><th>Точки</th></tr>${d.ranking.map((r, i) => `<tr class="${i < 10 ? 'top10' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(r.code)}</td><td><b>${r.points}</b></td></tr>`).join('')}</table>`;
+  $('players').innerHTML = `<table><tr><th>Име</th><th>Код</th><th>Въпрос</th><th>Таен отговор</th></tr>${d.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td>${esc(p.question)}</td><td>${p.answer ? esc(p.answer) : '<span class="muted">още не е отговорил/а</span>'}</td></tr>`).join('')}</table>`;
+}
+const refresh = async () => $('event').value && render(await game('staff-list'));
+
+$('go').onclick = async () => { if (await loadEvents()) refresh(); };
+$('event').onchange = refresh;
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-v]');
+  if (b) { const [code, other] = b.dataset.k.split('|'); render(await game('staff-post', { code, other, verdict: b.dataset.v })); }
+  const ph = e.target.closest('[data-photo]');
+  if (ph) { e.preventDefault(); const [code, other] = ph.dataset.photo.split('|'); const d = await game('staff-photo', { code, other }); $('photo').src = d.photo || ''; $('ph').classList.toggle('hidden', !d.photo); if (!d.photo) alert('Няма качена снимка.'); else $('ph').scrollIntoView(); }
+});
+if ($('pin').value) $('go').click();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>

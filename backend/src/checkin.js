@@ -28,7 +28,7 @@ export function pickTable(peers, organization, tables, seats = 0) {
   return best;
 }
 
-async function pinCheck(env, pin) {
+export async function pinCheck(env, pin) {
   const row = await env.DB.prepare('SELECT count, reset_at FROM checkin_fails WHERE id = 1').first();
   const active = row && row.reset_at > new Date().toISOString();
   if (active && row.count >= MAX_BAD_PIN) return 'locked';

@@ -8,6 +8,7 @@ import { handleHrrApplications, processHrrApplicationOutbox } from './hrr-applic
 import { handleFreeRegistration, syncFreeRegistrationSheets } from './free-registrations.js';
 import { syncCompanyDifficulty } from './hrr-difficulty.js';
 import { handleCheckin } from './checkin.js';
+import { handleGame } from './game.js';
 
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status,
@@ -353,6 +354,8 @@ export default {
       try {
       const checkinResponse = await handleCheckin(request, env, url, headers, adminAuth(request, env));
       if (checkinResponse) return checkinResponse;
+      const gameResponse = await handleGame(request, env, url, headers);
+      if (gameResponse) return gameResponse;
       const applicationResponse = await handleHrrApplications(request, env, ctx, url, headers);
       if (applicationResponse) return applicationResponse;
       const freeResponse = await handleFreeRegistration(request, env, ctx, url, headers, (event, attendee, ticketUrl) => generateFreeTicketPdf(env, event, attendee, ticketUrl));
