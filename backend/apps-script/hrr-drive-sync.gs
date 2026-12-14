@@ -7,7 +7,18 @@
 const ROOT = '1LKqGhzvvD-dtfpGHickXRmHC1x7Q00T8';
 const API = 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev/api/hrr/drive/sync';
 
+// Google's own short outages ("a server error occurred... try again") are skipped quietly:
+// the next run in 10 minutes picks up where this one stopped. Any other error still fails and emails.
 function syncTeamFolders() {
+  try {
+    syncTeamFoldersOnce();
+  } catch (error) {
+    if (!/server error|service error|try again|timed out|Address unavailable/i.test(error.message)) throw error;
+    console.warn('Временна грешка на Google, следващото пускане ще довърши: ' + error.message);
+  }
+}
+
+function syncTeamFoldersOnce() {
   const started = Date.now(), folders = [], byId = {};
   const universities = DriveApp.getFolderById(ROOT).getFolders();
   while (universities.hasNext()) {
