@@ -1,5 +1,23 @@
 <script src="../../analytics-consent.js" defer></script>
 <title>Кариерно кафе</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Събитие на Pleggi и CareerPro.bg за хора, търсещи следваща стъпка в кариерата: кариерни разговори, срещи с консултанти и коучове, мастъркласове и нетуъркинг. 19 януари 2027 г., Sofia Summit Center.">
+<link rel="canonical" href="https://sofiasummit.bg/events/career-cafe/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sofia Summit Center">
+<meta property="og:locale" content="bg_BG">
+<meta property="og:title" content="Кариерно кафе – 19 януари 2027">
+<meta property="og:description" content="Събитие на Pleggi и CareerPro.bg за хора, търсещи следваща стъпка в кариерата: кариерни разговори, срещи с консултанти и коучове, мастъркласове и нетуъркинг. 19 януари 2027 г., Sofia Summit Center.">
+<meta property="og:url" content="https://sofiasummit.bg/events/career-cafe/">
+<meta property="og:image" content="https://sofiasummit.bg/assets/event-photos/career-cafe-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Кариерно кафе – 19 януари 2027, София">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Кариерно кафе – 19 януари 2027">
+<meta name="twitter:description" content="Събитие на Pleggi и CareerPro.bg за хора, търсещи следваща стъпка в кариерата: кариерни разговори, срещи с консултанти и коучове, мастъркласове и нетуъркинг. 19 януари 2027 г., Sofia Summit Center.">
+<meta name="twitter:image" content="https://sofiasummit.bg/assets/event-photos/career-cafe-og.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Event", "name": "Кариерно кафе", "description": "Събитие на Pleggi и CareerPro.bg за хора, търсещи следваща стъпка в кариерата: кариерни разговори, срещи с консултанти и коучове, мастъркласове и нетуъркинг.", "startDate": "2027-01-19T10:00:00+02:00", "endDate": "2027-01-19T13:30:00+02:00", "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode", "eventStatus": "https://schema.org/EventRescheduled", "location": {"@type": "EventVenue", "name": "Sofia Summit Center", "url": "https://sofiasummit.bg/", "address": {"@type": "PostalAddress", "streetAddress": "ул. „8-ми декември“ 13", "addressLocality": "София", "postalCode": "1700", "addressCountry": "BG"}}, "url": "https://sofiasummit.bg/events/career-cafe/", "organizer": [{"@type": "Organization", "name": "Pleggi"}, {"@type": "Organization", "name": "CareerPro.bg"}], "previousStartDate": "2026-11-21T10:00:00+02:00"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -480,7 +498,8 @@
   .ticket-tag{color:var(--muted); font-size:0.92rem;}
   .venue-cta{margin-top:28px;}
   @media (min-width:901px){ .wrap.split-head .section-head{grid-area:head; margin-bottom:0 !important;} .wrap.split-head .split-content{grid-area:content; min-width:0;} }
-  @media (max-width:480px){ .brand{font-size:0.95rem; gap:7px;} .brand .cup{width:20px; height:20px;} .nav .btn-sm{padding:9px 11px; font-size:0.64rem; letter-spacing:0.04em;} }
+  .show-xs{display:none;}
+  @media (max-width:480px){ .brand{font-size:0.95rem; gap:7px;} .brand .cup{width:20px; height:20px;} .nav .btn-sm{padding:9px 11px; font-size:0.64rem; letter-spacing:0.04em;} .hide-xs{display:none;} .show-xs{display:inline;} }
   .navlinks a{white-space:nowrap;}
   @media (max-width:1040px){ .navlinks{display:none;} }
   #venue{overflow:hidden;}
@@ -655,7 +674,7 @@
       <li><a href="#venue">Локация</a></li>
       <li><a href="#faq">Въпроси</a></li>
     </ul>
-    <a class="btn btn-sm" href="#tickets">Информация за билетите</a>
+    <a class="btn btn-sm" href="#tickets"><span class="hide-xs">Информация за билетите</span><span class="show-xs">Билети</span></a>
   </nav>
 </header>
 
