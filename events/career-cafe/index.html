@@ -1,4 +1,4 @@
-<script src="../../analytics-consent.js" defer></script>
+<style>.form-field.has-error input,.form-field.has-error textarea{border-color:#e35d5d!important}.field-error{display:none;color:#ff7777;font-size:.82rem;font-weight:600}.form-field.has-error .field-error{display:block}.ticket-choice-grid.has-error{border:1px solid #e35d5d;padding:8px}</style><script>document.addEventListener('DOMContentLoaded',function(){var f=document.getElementById('registration');if(!f)return;var ids=['registration-name','registration-email','registration-phone','registration-position'];ids.forEach(function(id){var x=document.getElementById(id);if(x){x.required=true;var m=document.createElement('span');m.className='field-error';m.textContent='Полето е задължително.';x.insertAdjacentElement('afterend',m);x.addEventListener('input',function(){x.closest('.form-field').classList.remove('has-error')})}});var n=document.getElementById('registration-need'),lab=f.querySelector('label[for="registration-need"]');if(n){n.required=false;n.placeholder='По желание сподели какво те води на събитието.'}if(lab)lab.textContent='Защо съм на това събитие?';document.querySelectorAll('.ticket.featured,.ticket-badge').forEach(function(x){x.classList.remove('featured');if(x.classList.contains('ticket-badge'))x.remove()});var d=f.querySelector('input[value="doppio"]');if(d)d.checked=false;var c=document.getElementById('registration-consent');if(c){var m=document.createElement('span');m.className='field-error';m.textContent='Полето е задължително.';c.insertAdjacentElement('afterend',m)}f.addEventListener('submit',function(e){var first=null;ids.forEach(function(id){var x=document.getElementById(id);if(x&&!x.value.trim()){x.closest('.form-field').classList.add('has-error');first=first||x}});var grid=f.querySelector('.ticket-choice-grid');if(!f.querySelector('input[name="ticket"]:checked')){if(grid)grid.classList.add('has-error');first=first||f.querySelector('input[name="ticket"]')}if(c&&!c.checked){c.parentElement.classList.add('has-error');first=first||c}if(first){e.preventDefault();first.focus()}},true)});</script><script src="../../analytics-consent.js" defer></script>
 <title>Кариерно кафе</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -674,7 +674,7 @@
       <li><a href="#venue">Локация</a></li>
       <li><a href="#faq">Въпроси</a></li>
     </ul>
-    <a class="btn btn-sm" href="#tickets"><span class="hide-xs">Информация за билетите</span><span class="show-xs">Билети</span></a>
+    <a class="btn btn-sm" href="#tickets"><span class="hide-xs">Вземи своя билет</span><span class="show-xs">Билети</span></a>
   </nav>
 </header>
 
@@ -698,7 +698,7 @@
         </div>
 
         <div class="hero-cta-row">
-          <a class="btn" href="#tickets">Информация за билетите →</a>
+          <a class="btn" href="#tickets">Вземи своя билет →</a>
           <a class="btn btn-ghost" href="#program">Как протича денят</a>
           <div class="cal-dropdown">
             <button type="button" class="btn btn-ghost" id="calToggle" aria-haspopup="true" aria-expanded="false">
@@ -717,7 +717,7 @@
             </div>
           </div>
         </div>
-        <p class="hero-fine"><span id="countdown-text"></span></p>
+        <p class="hero-fine">От <strong>12 €</strong> · Ограничен брой места · <span id="countdown-text">изчисляване…</span></p>
 
         <div class="organizers-line">
           <span class="lbl">Организатори</span>
@@ -947,10 +947,97 @@
 
   <!-- ============ TICKETS ============ -->
   <section class="section-pad" id="tickets">
-    <div class="wrap">
-      <div class="copy-band">
-        <h2>Билети</h2>
-        <p>Регистрацията за 19 януари 2027 г. все още не е отворена. Ще обявим тук кога можете да вземете билет.</p>
+    <div class="wrap split-head wide-content push-left">
+      <div class="section-head reveal" style="margin-bottom:60px;">
+        <h2>Избери своето „Кариерно кафе“</h2>
+      </div>
+
+      <div class="split-content">
+      <div class="ticket-grid reveal">
+        <div class="ticket">
+          <div class="ticket-name">Espresso</div>
+          <div class="ticket-price"><span class="num">12</span><span class="cur">€</span></div>
+          <p class="ticket-tag">За атмосферата, идеите и новите контакти.</p>
+          <hr>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Достъп до събитието.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Кафе и лека закуска.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Достъп до общите работилници и активности.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Свободни разговори с участниците и наличните специалисти.</li>
+          </ul>
+          <a class="ticket-cta" href="#registration" data-ticket="Espresso">Избери Espresso</a>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket-name">Doppio</div>
+          <div class="ticket-price"><span class="num">24</span><span class="cur">€</span></div>
+          <p class="ticket-tag">За конкретна обратна връзка за професионалното ти представяне.</p>
+          <hr>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Всичко от Espresso.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Запазен час за преглед на CV или LinkedIn профил.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Приоритетен достъп до срещи с консултанти.</li>
+          </ul>
+          <a class="ticket-cta" href="#registration" data-ticket="Doppio">Избери Doppio</a>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket-name">Lungo+</div>
+          <div class="ticket-price"><span class="num">36</span><span class="cur">€</span></div>
+          <p class="ticket-tag">За персонализирана помощ за следващата стъпка.</p>
+          <hr>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Всичко от Doppio.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 20-минутна индивидуална сесия с кариерен консултант или коуч.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Достъп до Mastermind формата.</li>
+            <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Достъп до видеозаписите от събитието.</li>
+          </ul>
+          <a class="ticket-cta" href="#registration" data-ticket="Lungo+">Избери Lungo+</a>
+        </div>
+      </div>
+      <p class="tickets-note">Участието в отделни мастъркласове и професионалната фотосесия зависи от свободните часове и предварително обявените условия.</p>
+      <form class="registration-form" id="registration" data-api-url="https://3r3kwcz4he.execute-api.eu-central-1.amazonaws.com" novalidate>
+        <h3>Запиши се за Кариерно кафе</h3>
+        <p>Попълни данните си и избери желания билет.</p>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="registration-name">Имена</label>
+            <input id="registration-name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <div class="form-field">
+            <label for="registration-email">Имейл</label>
+            <input id="registration-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="form-field">
+            <label for="registration-phone">Телефон</label>
+            <input id="registration-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required>
+          </div>
+          <div class="form-field">
+            <label for="registration-position">Бивша позиция</label>
+            <input id="registration-position" name="formerPosition" type="text" required>
+          </div>
+          <div class="form-field full">
+            <label for="registration-need">От какво имам нужда / защо съм на това събитие?</label>
+            <textarea id="registration-need" name="need" rows="4" maxlength="500" placeholder="Например: търся нова работа, искам да се запозная с работодатели или имам нужда от кариерен съвет." required></textarea>
+          </div>
+          <div class="form-field full">
+            <span class="form-label">Избери билет</span>
+            <div class="ticket-choice-grid">
+              <label class="ticket-choice"><input type="radio" name="ticket" value="espresso" data-ticket-name="Espresso" data-price="12" required> Espresso — 12 €</label>
+              <label class="ticket-choice"><input type="radio" name="ticket" value="doppio" data-ticket-name="Doppio" data-price="24"> Doppio — 24 €</label>
+              <label class="ticket-choice"><input type="radio" name="ticket" value="lungo" data-ticket-name="Lungo+" data-price="36"> Lungo+ — 36 €</label>
+            </div>
+          </div>
+        </div>
+        <label class="parking-option"><input type="checkbox" name="parking" value="true" id="parking-option"> Да, желая да заявя паркинг (+5 €)</label>
+        <label class="parking-option"><input type="checkbox" name="agreeTerms" value="true" id="registration-consent" required> <span>Запознат/а съм и приемам <a href="obshti-usloviya/" target="_blank" rel="noopener">Общите условия</a> и <a href="poveritelnost/" target="_blank" rel="noopener">Политиката за поверителност</a>.</span></label>
+        <label class="parking-option"><input type="checkbox" name="marketingConsent" value="true" id="marketing-consent"> <span>Съгласявам се, посочения от мен имейл да се използва за маркетингови съобщения от Администратора - РЪШ ФОР ПРАКТИС ЕООД. Мога да оттегля съгласието си по всяко време на <a href="mailto:didka2208@gmail.com">didka2208@gmail.com</a>.</span></label>
+        <p class="discount-note" id="discount-note">Имате отстъпка от 6 € за избрания билет.</p>
+        <p class="ticket-delivery-note">Ще получите Вашият билет на имейла, който сте използвали за закупуването му. Моля, имайте предвид, че трябва да го покажете на входа - разпечатан или в електронен формат, за да бъдете допуснат на събитието. По този начин ще удостоверите, че имате закупен билет.</p>
+        <button class="registration-submit" type="submit">Изпрати записване →</button>
+        <div class="registration-result" id="registration-result" hidden aria-live="polite"></div>
+      </form>
+      <p class="tickets-note">След изпращане ще получите правилния линк за плащане според избрания билет и паркинг.</p>
       </div>
     </div>
   </section>
@@ -978,7 +1065,7 @@
             <div><div class="vf-title">Достъпност</div><div class="vf-desc">Залата е достъпна за хора с увреждания.</div></div>
           </div>
         </div>
-        <a class="btn venue-cta" href="#tickets">Информация за билетите</a>
+        <a class="btn venue-cta" href="#tickets">Запази мястото си</a>
       </div>
       <a class="map-card reveal" href="https://www.google.com/maps/search/?api=1&query=Sofia%20Summit%20Center%2C%20%D1%83%D0%BB.%208-%D0%BC%D0%B8%20%D0%B4%D0%B5%D0%BA%D0%B5%D0%BC%D0%B2%D1%80%D0%B8%2013%2C%20%D0%A1%D0%BE%D1%84%D0%B8%D1%8F" target="_blank" rel="noopener" aria-label="Отвори Sofia Summit Center, ул. 8-ми декември №13, София в Google Maps">
         <svg viewBox="0 0 420 320" width="100%" height="100%" role="img" aria-hidden="true">
@@ -1080,7 +1167,7 @@
         <h2>Следващата ти кариерна стъпка може да започне с едно кафе.</h2>
         <p>Не е нужно да имаш всички отговори. Не е необходимо да знаеш точно каква работа искаш. Не е нужно CV-то ти да е перфектно. Достатъчно е да имаш желание да направиш нещо за себе си.</p>
         <p class="lead-line">Ела за кафе. Остани за разговорите. Тръгни с посока.</p>
-        <a class="btn" href="#tickets">Информация за билетите →</a>
+        <a class="btn" href="#tickets">Вземи своя билет →</a>
       </div>
     </div>
   </section>
@@ -1545,4 +1632,64 @@
     });
   })();
 
+  (function(){
+    var form = document.getElementById('registration');
+    var nameInput = document.getElementById('registration-name');
+    var discountNote = document.getElementById('discount-note');
+    var parkingOption = document.getElementById('parking-option');
+    var ticketInputs = document.querySelectorAll('input[name="ticket"]');
+    var resultBox = document.getElementById('registration-result');
+    var submitButton = form ? form.querySelector('button[type="submit"]') : null;
+
+    function updatePrice(){
+      if(discountNote) discountNote.style.display = 'none';
+    }
+    if(nameInput) nameInput.addEventListener('input', updatePrice);
+    if(parkingOption) parkingOption.addEventListener('change', updatePrice);
+    for(var j = 0; j < ticketInputs.length; j++) ticketInputs[j].addEventListener('change', updatePrice);
+
+    var choices = document.querySelectorAll('[data-ticket]');
+    for(var i = 0; i < choices.length; i++){
+      choices[i].addEventListener('click', function(){
+        var ticketName = this.getAttribute('data-ticket').toLowerCase();
+        var input = document.querySelector('input[name="ticket"][data-ticket-name="' + (ticketName === 'lungo+' ? 'Lungo+' : ticketName.charAt(0).toUpperCase() + ticketName.slice(1)) + '"]');
+        if(input){ input.checked = true; input.dispatchEvent(new Event('change')); }
+      });
+    }
+
+    if(form) form.addEventListener('submit', async function(event){
+      event.preventDefault();
+      if(!form.checkValidity()) { form.reportValidity(); return; }
+      var apiUrl = form.getAttribute('data-api-url') || window.CAREER_CAFE_API_URL || '';
+      if(!apiUrl){ resultBox.hidden = false; resultBox.textContent = 'Формата все още не е свързана с backend API.'; return; }
+      var selected = document.querySelector('input[name="ticket"]:checked');
+      submitButton.disabled = true;
+      submitButton.textContent = 'Изпращане…';
+      resultBox.hidden = true;
+      try {
+        var response = await fetch(apiUrl.replace(/\/$/, '') + '/registrations', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({
+          name: nameInput.value, email: document.getElementById('registration-email').value,
+          phone: document.getElementById('registration-phone').value,
+          formerPosition: document.getElementById('registration-position').value,
+          need: document.getElementById('registration-need').value,
+          ticket: selected.value, parking: parkingOption.checked,
+          agreeTerms: document.getElementById('registration-consent').checked,
+          marketingConsent: document.getElementById('marketing-consent').checked
+        }) });
+        var data = await response.json();
+        resultBox.hidden = false;
+        if(!response.ok) { resultBox.textContent = data.error || 'Регистрацията не беше приета.'; return; }
+        resultBox.textContent = 'Регистрацията е записана. Регистрационен номер: ' + data.orderId + '. Крайна сума: ' + (Number(data.amountCents) / 100).toFixed(2) + ' €. ';
+        if(data.paymentUrl){ var ticketLink = document.createElement('a'); ticketLink.href = data.paymentUrl; ticketLink.target = '_blank'; ticketLink.rel = 'noopener'; ticketLink.textContent = 'Плати билета'; resultBox.appendChild(ticketLink); }
+        if(data.parkingPaymentUrl){ resultBox.appendChild(document.createTextNode(' ')); var parkingLink = document.createElement('a'); parkingLink.href = data.parkingPaymentUrl; parkingLink.target = '_blank'; parkingLink.rel = 'noopener'; parkingLink.textContent = 'Плати паркинга'; resultBox.appendChild(parkingLink); }
+      } catch(error) {
+        resultBox.hidden = false;
+        resultBox.textContent = 'Възникна грешка при изпращането. Опитайте отново.';
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Изпрати записване →';
+      }
+    });
+  })();
 </script>
+<style>.form-field.has-error input,.form-field.has-error textarea{border-color:#e35d5d!important}.field-error,.ticket-group-error{display:none;color:#ff7777;font-size:.82rem;font-weight:600}.form-field.has-error .field-error,.ticket-group.has-error .ticket-group-error{display:block}</style><script>(function(){var f=document.getElementById('registration');if(!f)return;var n=document.getElementById('registration-name'),e=document.getElementById('registration-email'),p=document.getElementById('registration-position'),ph=document.getElementById('registration-phone'),need=document.getElementById('registration-need'),cons=document.getElementById('registration-consent'),fields=[n,e,ph,p],grid=f.querySelector('.ticket-choice-grid'),group=grid&&grid.closest('.form-field'),ticket=f.querySelectorAll('input[name="ticket"]'),msg='Полето е задължително.';function add(el,text,cls){if(!el)return;var x=document.createElement('span');x.className=cls||'field-error';x.textContent=text||msg;el.insertAdjacentElement('afterend',x)}fields.forEach(function(x){if(x){x.required=true;add(x,msg);x.addEventListener('input',function(){x.closest('.form-field').classList.remove('has-error')})}});if(need){need.required=false;var l=f.querySelector('label[for="registration-need"]');if(l)l.textContent='Защо съм на това събитие?';need.placeholder='По желание сподели какво те води на събитието.'}if(group){group.classList.add('ticket-group');add(grid,'Моля, избери билет.','ticket-group-error')}if(cons){add(cons,msg);cons.addEventListener('change',function(){cons.parentElement.classList.remove('has-error')})}var doppio=f.querySelector('input[value="doppio"]');if(doppio)doppio.checked=false;document.querySelectorAll('.ticket.featured').forEach(function(x){x.classList.remove('featured')});document.querySelectorAll('.ticket-badge').forEach(function(x){x.remove()});ticket.forEach(function(x){x.addEventListener('change',function(){if(group)group.classList.remove('has-error')})});f.addEventListener('submit',function(ev){var first=null;fields.forEach(function(x){if(!x.value.trim()){x.closest('.form-field').classList.add('has-error');first=first||x}});if(!f.querySelector('input[name="ticket"]:checked')){if(group)group.classList.add('has-error');first=first||ticket[0]}if(cons&&!cons.checked){cons.parentElement.classList.add('has-error');first=first||cons}if(first){ev.preventDefault();first.focus()}},true)})();</script>
