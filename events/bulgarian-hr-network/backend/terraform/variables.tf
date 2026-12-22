@@ -44,3 +44,14 @@ variable "dsk_webhook_secret" {
   type      = string
   sensitive = true
 }
+
+# Задължителна: без нея защитата от ботове (Cloudflare Turnstile) би се изключила тихо.
+variable "turnstile_secret" {
+  type      = string
+  sensitive = true
+
+  validation {
+    condition     = length(trimspace(var.turnstile_secret)) > 0
+    error_message = "Задай turnstile_secret (Secret Key от Cloudflare Turnstile), иначе защитата от ботове се изключва."
+  }
+}

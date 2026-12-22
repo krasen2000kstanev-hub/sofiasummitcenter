@@ -51,5 +51,6 @@ Set these Lambda environment variables in the AWS Console when the payment links
 - `DSK_LUNGO_URL`
 - `DSK_PARKING_URL`
 - `DSK_WEBHOOK_SECRET`
+- `TURNSTILE_SECRET` (Terraform: `turnstile_secret`, required; bot protection)
 
 Configure DSK to call `/payments/dsk/webhook`. Until then, registrations are stored without payment links and can be completed through the protected manual `mark-paid` endpoint.

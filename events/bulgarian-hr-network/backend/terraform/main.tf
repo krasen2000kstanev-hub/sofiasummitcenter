@@ -70,6 +70,7 @@ resource "aws_lambda_function" "api" {
       ORGANIZER_EMAIL          = var.organizer_email
       EVENT_CONFIG_JSON        = file("${path.module}/../event-config.json")
       DSK_WEBHOOK_SECRET       = var.dsk_webhook_secret
+      TURNSTILE_SECRET         = var.turnstile_secret
       REGISTRATION_TTL_SECONDS = "2592000"
     }
   }

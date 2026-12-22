@@ -10,6 +10,8 @@ public_api_url = "https://REPLACE.lambda-url.eu-central-1.on.aws/"
 # Keep the real values only in local terraform.tfvars or CI secrets.
 admin_token        = "replace-with-long-random-token"
 dsk_webhook_secret = ""
+# Required: Secret Key from Cloudflare Turnstile. Without the real key all registrations are rejected.
+turnstile_secret   = "replace-with-turnstile-secret-key"
 dsk_espresso_url   = ""
 dsk_doppio_url     = ""
 dsk_lungo_url      = ""

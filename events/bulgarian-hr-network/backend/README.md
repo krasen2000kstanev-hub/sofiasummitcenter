@@ -14,7 +14,7 @@ npm test
 
 1. Потвърди sender email-а и organizer email-а в SES.
 2. Копирай `terraform.tfvars.example` като `terraform/terraform.tfvars`.
-3. Попълни `from_email`, `organizer_email`, `budget_email` и DSK webhook secret.
+3. Попълни `from_email`, `organizer_email`, `budget_email`, DSK webhook secret и `turnstile_secret` (Secret Key от Cloudflare Turnstile, задължителен).
 4. Изпълни `./deploy.ps1 -Action plan`.
 5. След преглед изпълни `./deploy.ps1 -Action apply`.
 6. Копирай output `api_url` като `window.HR_API_BASE` във frontend-а.
