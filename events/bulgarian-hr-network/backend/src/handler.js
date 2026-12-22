@@ -47,7 +47,22 @@ function requestPath(event) {
   return event.rawPath || event.requestContext?.http?.path || event.path || '/';
 }
 
-async function createRegistration(body) {
+// Cloudflare Turnstile: stops bots before an order/registration is created.
+// ponytail: skipped while TURNSTILE_SECRET is unset, so code can ship before the key.
+async function turnstileOk(token, ip, secret) {
+  if (!secret) return true;
+  if (!token) return false;
+  const form = new URLSearchParams({ secret, response: String(token).slice(0, 2048) });
+  if (ip) form.set('remoteip', ip);
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    return (await r.json()).success === true;
+  } catch { return false; }
+}
+const BOT_ERROR = 'Проверката за сигурност не мина. Презареди страницата и опитай отново.';
+
+async function createRegistration(body, event) {
+  if (!(await turnstileOk(body?.turnstileToken || body?.['cf-turnstile-response'], event?.requestContext?.http?.sourceIp, process.env.TURNSTILE_SECRET))) return json(403, {errors: {bot: BOT_ERROR}}, cors());
   const {data, errors} = validateRegistration(body || {});
   if (Object.keys(errors).length) return json(400, {errors}, cors());
 
@@ -117,7 +132,7 @@ exports.handler = async (event) => {
     if (method === 'OPTIONS') return {statusCode: 204, headers: cors(), body: ''};
     const path = requestPath(event);
     if (method === 'GET' && path.endsWith('/event')) return json(200, eventConfig(), cors());
-    if (method === 'POST' && path.endsWith('/registrations')) return createRegistration(JSON.parse(event.body || '{}'));
+    if (method === 'POST' && path.endsWith('/registrations')) return createRegistration(JSON.parse(event.body || '{}'), event);
     if (method === 'POST' && path.endsWith('/payments/dsk/webhook')) return handleWebhook(event);
     return json(404, {error: 'Not found'}, cors());
   } catch (error) {

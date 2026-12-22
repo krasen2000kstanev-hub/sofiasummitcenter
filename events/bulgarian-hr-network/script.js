@@ -70,6 +70,7 @@ form?.addEventListener('submit', async (event) => {
     }
     window.setTimeout(() => { window.location.href = PAYMENT_LINKS[quantity] || result.paymentUrl || PAYMENT_LINK; }, 700);
   } catch (error) {
+    if (window.turnstile) window.turnstile.reset();
     status.textContent = error.message === 'Failed to fetch' ? 'Временно няма връзка със сървъра. Опитай отново.' : error.message;
   }
 });

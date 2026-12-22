@@ -40,6 +40,20 @@ function requireAdmin(request, env) {
   });
 }
 
+// Cloudflare Turnstile: stops bots before an order/registration is created.
+// ponytail: skipped while TURNSTILE_SECRET is unset, so code can ship before the key.
+async function turnstileOk(token, ip, secret) {
+  if (!secret) return true;
+  if (!token) return false;
+  const form = new URLSearchParams({ secret, response: String(token).slice(0, 2048) });
+  if (ip) form.set('remoteip', ip);
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    return (await r.json()).success === true;
+  } catch { return false; }
+}
+const BOT_ERROR = 'Проверката за сигурност не мина. Презареди страницата и опитай отново.';
+
 async function readBody(request) {
   const type = request.headers.get('content-type') || '';
   if (type.includes('application/json')) return request.json();
@@ -53,6 +67,7 @@ async function readBody(request) {
     eventSlug: form.get('eventSlug') || 'nail-business-restart',
     ticketType: form.get('ticketType') || 'standard',
     fullName: form.get('fullName'), email: form.get('email'), phone: form.get('phone'),
+    'cf-turnstile-response': form.get('cf-turnstile-response'),
     promoCode: form.get('promoCode'), attendeesCount, attendees,
     masterClasses: form.getAll('masterClass'), agreeTerms: form.get('agreeTerms')
   };
@@ -252,6 +267,7 @@ async function quotePromo(request, env) {
 async function createOrder(request, env, ctx) {
   const headers = cors(request);
   const body = await readBody(request);
+  if (!(await turnstileOk(body.turnstileToken || body['cf-turnstile-response'], request.headers.get('CF-Connecting-IP'), env.TURNSTILE_SECRET))) return json({ error: BOT_ERROR }, 403, headers);
   const eventSlug = clean(body.eventSlug || 'nail-business-restart', 80);
   const ticketKey = clean(body.ticketType || 'standard', 50);
   const name = clean(body.fullName, 120);

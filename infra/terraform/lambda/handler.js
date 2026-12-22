@@ -70,9 +70,24 @@ async function calculate(input) {
   return { ticketKey, ticket, name, email, phone, formerPosition, need, parking, marketingConsent, eligible, ...calculatePrice(ticketKey, eligible, parking) };
 }
 
+// Cloudflare Turnstile: stops bots before an order/registration is created.
+// ponytail: skipped while TURNSTILE_SECRET is unset, so code can ship before the key.
+async function turnstileOk(token, ip, secret) {
+  if (!secret) return true;
+  if (!token) return false;
+  const form = new URLSearchParams({ secret, response: String(token).slice(0, 2048) });
+  if (ip) form.set('remoteip', ip);
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    return (await r.json()).success === true;
+  } catch { return false; }
+}
+const BOT_ERROR = 'Проверката за сигурност не мина. Презареди страницата и опитай отново.';
+
 async function createRegistration(event) {
   let input;
   try { input = parseBody(event); } catch { return response(400, { error: 'Невалиден JSON.' }); }
+  if (!(await turnstileOk(input.turnstileToken || input['cf-turnstile-response'], event.requestContext?.http?.sourceIp, process.env.TURNSTILE_SECRET))) return response(403, { error: BOT_ERROR });
   const calculated = await calculate(input);
   if (calculated.error) return response(400, { error: calculated.error });
   const orderId = id();
