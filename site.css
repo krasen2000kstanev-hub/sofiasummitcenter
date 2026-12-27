@@ -199,6 +199,7 @@ main,.site-footer{position:relative;z-index:1}
 .card h3 a:hover{color:var(--accent)}
 
 /* Reviews and partners */
+.card-grid + .card-grid{margin-top:20px}
 .review-stars{color:var(--accent);font-size:1rem;letter-spacing:2px}
 .review-card p{margin-top:12px}
 .review-card cite{color:var(--ink);font-size:.82rem;font-style:normal;font-weight:700}
