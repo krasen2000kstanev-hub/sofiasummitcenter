@@ -382,6 +382,7 @@
     text-transform:uppercase;padding:5px 14px;border-radius:20px;white-space:nowrap;
   }
   .tix-name{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .tix-for{margin:10px 0 2px;font-weight:700;line-height:1.35;color:var(--text-ink);}
   .tix-price{font-family:'Unbounded',sans-serif;font-weight:800;font-size:2.6rem;display:flex;align-items:baseline;gap:4px;color:var(--text-ink);}
   .tix-price .cur{font-size:1.3rem;color:var(--pink);}
   .tix-total{margin:-8px 0 0;color:var(--muted);font-size:.78rem;line-height:1.55;}
@@ -821,6 +822,7 @@
           <div class="tix-grid">
             <div class="tix-card">
               <div class="tix-name">Основен билет</div>
+              <p class="tix-for">За теб, ако искаш всички лекции.</p>
               <div class="tix-price mono" id="priceBasic">90<span class="cur">€</span></div>
               <p class="tix-total" id="totalBasic">Цена за 1 човек: 90.00 €<br><strong>Общо за 1 човек: 90.00 €</strong></p>
               <ul class="tix-list">
@@ -832,6 +834,7 @@
             </div>
             <div class="tix-card">
               <div class="tix-name">Един модул</div>
+              <p class="tix-for">За теб, ако идваш само за един модул.</p>
               <div class="tix-price mono" id="priceModule">20<span class="cur">€</span></div>
               <p class="tix-total" id="totalModule">Цена за 1 човек: 20.00 €<br><strong>Общо за 1 човек: 20.00 €</strong></p>
               <ul class="tix-list">
@@ -842,6 +845,7 @@
             <div class="tix-card vip">
               <span class="tix-badge">Двете зали</span>
               <div class="tix-name">Пълен пакет</div>
+              <p class="tix-for">За теб, ако искаш и лекциите, и всички модули.</p>
               <div class="tix-price mono" id="priceFull">120<span class="cur">€</span></div>
               <p class="tix-total" id="totalFull">Цена за 1 човек: 120.00 €<br><strong>Общо за 1 човек: 120.00 €</strong></p>
               <ul class="tix-list">

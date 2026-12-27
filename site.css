@@ -271,3 +271,18 @@ main,.site-footer{position:relative;z-index:1}
 .quick-price output{display:block;font:800 1.9rem/1.1 Unbounded,sans-serif;color:var(--accent)}
 .quick-price small{font-size:.82rem;color:var(--ink-soft)}
 @media(max-width:880px){.quick-price{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:18px}.quick-price label:nth-of-type(3),.quick-price .btn{grid-column:1/-1}.quick-price p{grid-column:1/-1}}
+
+/* Home: rating under the buttons, partner logos, and on phones the price before the photo */
+.trust{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;max-width:60ch;margin-top:22px;font-size:.98rem;color:var(--ink-soft)}
+.trust b{color:var(--ink)}
+.trust a{font-weight:600;color:var(--accent)}
+.trust-quote{flex-basis:100%}
+.logos{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:26px;font-size:.9rem;color:var(--ink-soft)}
+.logos img{width:120px;height:64px;padding:10px 14px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+@media(max-width:880px){
+  .home-hero .wrap{display:flex;flex-direction:column}
+  .home-hero .page-hero-grid{display:contents}
+  .home-hero .page-hero-photo{order:1;margin-top:26px}
+  .home-hero .logos{order:2}
+}
+@media(max-width:600px){.logos span{flex-basis:100%}.logos img{width:calc(33.3% - 8px)}}
