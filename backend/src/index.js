@@ -163,8 +163,9 @@ async function generateTicketPdf(env, order, attendee, event, ticketUrl) {
   page.drawRectangle({ x: 0, y: 0, width: 595, height: 62, color: green });
   const centered = (text, y, size, color = black) => page.drawText(String(text), { x: (595 - font.widthOfTextAtSize(String(text), size)) / 2, y, size, font, color });
   const paragraph = (values, y, size, leading) => values.forEach((value, index) => centered(value, y - index * leading, size));
-  centered('NAIL BUSINESS RE:START', 810, 17, rgb(1, 1, 1));
-  centered('София, 26 Октомври 2026', 785, 11, rgb(1, 1, 1));
+  const starts = new Date(event.starts_at);
+  centered(event.name.toUpperCase(), 810, 17, rgb(1, 1, 1));
+  centered(`София, ${starts.toLocaleDateString('bg-BG', { timeZone: 'Europe/Sofia', dateStyle: 'long' })}`, 785, 11, rgb(1, 1, 1));
   centered('ПОКАЖИ ТОЗИ БИЛЕТ НА ВХОДА', 724, 20);
   centered('РЕГИСТРАЦИЯ ПОТВЪРДЕНА', 685, 17);
   centered(`ИМЕ НА УЧАСТНИКА: ${attendee.full_name}`, 648, 11);
@@ -176,9 +177,9 @@ async function generateTicketPdf(env, order, attendee, event, ticketUrl) {
   centered(`МЯСТО: ${event.venue}`, 522, 11);
   centered(`АДРЕС: ${EVENT_ADDRESS}`, 500, 10);
   paragraph(['Не пропускайте най-важното', 'събитие за развитие на вашия', 'бизнес в нокътната индустрия!'], 420, 16, 23);
-  paragraph(['Очакваме ви на NAIL BUSINESS RE:START, за да стартираме заедно', 'новата ера във вашия успех. Срещаме се с водещи експерти,', 'обменяме ценен опит и откриваме иновативни стратегии за растеж.'], 330, 9, 16);
+  paragraph([`Очакваме ви на ${event.name}, за да стартираме заедно`, 'новата ера във вашия успех. Срещаме се с водещи експерти,', 'обменяме ценен опит и откриваме иновативни стратегии за растеж.'], 330, 9, 16);
   centered('#NAILBUSINESSRESTART', 276, 10);
-  centered('© NAIL BUSINESS RE:START 2026. Всички права запазени.', 35, 8, rgb(1, 1, 1));
+  centered(`© ${event.name} ${starts.getFullYear()}. Всички права запазени.`, 35, 8, rgb(1, 1, 1));
   centered('Този имейл е генериран автоматично. Моля, не отговаряйте на него.', 20, 7, rgb(1, 1, 1));
   return pdf.save();
 }
@@ -319,7 +320,8 @@ async function createOrder(request, env, ctx) {
         WHERE p.event_id = ? AND p.code = ? AND ppl.ticket_key = ? AND ppl.attendee_count = ? AND ppl.active = 1`)
       .bind(event.id, promoCode, ticketKey, count).first()
     : null;
-  const paymentUrl = promoPayment?.payment_url || (promoCode ? null : ticket.dsk_url) || null;
+  // dsk_url: one fixed-amount DSK link per attendee count, space-separated (1st = 1 person, 2nd = 2, ...).
+  const paymentUrl = promoPayment?.payment_url || (promoCode ? null : String(ticket.dsk_url || '').split(' ')[count - 1]) || null;
   await env.DB.prepare('UPDATE orders SET payment_url = ? WHERE id = ?').bind(paymentUrl, orderId).run();
   if (promoCode === 'IREN100') {
     await finalizeOrder(orderId, 'promo:IREN100', env, ctx);

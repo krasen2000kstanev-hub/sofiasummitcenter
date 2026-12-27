@@ -848,7 +848,7 @@
         <div class="st-col">
           <span class="kicker">Места</span>
           <h3>Билети</h3>
-          <p class="seats-note" id="seatsNote">Продажбите започват скоро. Билетите още не могат да се купят.</p>
+          <p class="seats-note" id="seatsNote">Свободните места се проверяват при записване.</p>
           <div class="promo-box" id="promoBox">
             <label for="promoApplyInput">Имаш промокод?</label>
             <div class="promo-apply-row">
@@ -1197,10 +1197,8 @@
     // ("Регистрационна форма") for exact setup steps for either service.
     // POST endpoint for reservations. Keep this in config so the static page
     // can stay on GitHub Pages while the data is stored in AWS.
-    // ЗАТВОРЕНО: сървърът още е с цените и датата от първото издание. Преди да върнеш
-    // адреса, обнови events/ticket_types (basic, module, full) и линковете на ДСК.
-    // Адрес: https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev
-    registrationApiUrl: '',
+    // Празен адрес = продажбите са затворени.
+    registrationApiUrl: 'https://sofiasummit-events-api.krasen2000-k-stanev.workers.dev',
     contact: {
       email: 'tsvetelin@pleggi.com',
       phone: '+359894202086',
@@ -1553,7 +1551,7 @@
       }
       promoBtn.disabled = true;
       try {
-        var response = await fetch(SITE_CONFIG.registrationApiUrl + '/api/promo/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventSlug: 'nail-business-restart', ticketType: ticketType.value, promoCode: code, attendeesCount: Number(countSelect.value || 1) }) });
+        var response = await fetch(SITE_CONFIG.registrationApiUrl + '/api/promo/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventSlug: 'nails-restart-second-edition', ticketType: ticketType.value, promoCode: code, attendeesCount: Number(countSelect.value || 1) }) });
         var quote = await response.json();
         if (!response.ok) throw new Error(quote.error || 'Промокодът не може да се приложи.');
         if (people > 1) renderAllPrices(quote.discountPercent);
@@ -1614,13 +1612,13 @@
     if (!note || !isSafeHttpsUrl(SITE_CONFIG.registrationApiUrl)) return;
     var refresh = async function(){
       try {
-        var response = await fetch(SITE_CONFIG.registrationApiUrl + '/api/events/nail-business-restart', { cache: 'no-store' });
+        var response = await fetch(SITE_CONFIG.registrationApiUrl + '/api/events/nails-restart-second-edition', { cache: 'no-store' });
         if (!response.ok) throw new Error('availability ' + response.status);
         var data = await response.json();
         var remaining = Number(data.seatsRemaining);
         var capacity = Number(data.event && data.event.capacity);
         if (!Number.isInteger(remaining) || remaining < 0 || !Number.isInteger(capacity) || capacity < 1) throw new Error('invalid availability');
-        note.textContent = remaining === 0 ? 'Свободните места са изчерпани.' : 'Остават 80 свободни места от 100.';
+        note.textContent = remaining === 0 ? 'Свободните места са изчерпани.' : 'Остават ' + remaining + ' свободни места от ' + capacity + '.';
         note.classList.toggle('is-sold-out', remaining === 0);
       } catch (error) {
         note.textContent = 'Свободните места се проверяват при записване.';
@@ -1661,6 +1659,7 @@
         }
         var data = Object.fromEntries(new FormData(form).entries());
         data.masterClasses = Array.from(form.querySelectorAll('input[name="masterClass"]:checked')).map(function(input){ return input.value; });
+        data.eventSlug = 'nails-restart-second-edition';
         data.agreeTerms = form.querySelector('input[name="agreeTerms"]:checked') !== null;
         data.promoCode = form.dataset.appliedPromo || (document.getElementById('promoApplyInput') || {}).value || '';
         data.attendees = [];
