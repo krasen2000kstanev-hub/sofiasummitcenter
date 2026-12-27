@@ -262,3 +262,12 @@ main,.site-footer{position:relative;z-index:1}
   .btn:hover{transform:none}
   .site-map-marker,.site-ambient-network path{animation:none}
 }
+
+/* Quick hall price under the homepage hero */
+.quick-price{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:18px;align-items:end;margin-top:32px;padding:20px 28px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.quick-price label{display:grid;gap:6px;font-size:.88rem;font-weight:600;color:var(--ink-soft)}
+.quick-price select{width:100%;min-height:44px;padding:9px 12px;font:inherit;font-size:1.05rem;color:var(--ink);background:var(--surface);border:1px solid #7f9bc9;border-radius:6px}
+.quick-price p{min-width:130px;margin:0}
+.quick-price output{display:block;font:800 1.9rem/1.1 Unbounded,sans-serif;color:var(--accent)}
+.quick-price small{font-size:.82rem;color:var(--ink-soft)}
+@media(max-width:880px){.quick-price{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:18px}.quick-price label:nth-of-type(3),.quick-price .btn{grid-column:1/-1}.quick-price p{grid-column:1/-1}}

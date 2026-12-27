@@ -27,6 +27,16 @@
         <img src="/assets/home/hero-audience.jpg" alt="Публика на събитие в залата на Sofia Summit Center" width="1500" height="1000">
       </figure>
     </div>
+    <!-- The prices repeat the event-hall table in /tseni/; scripts/prices.test.js fails if they differ. -->
+    <form class="quick-price" id="quick-price" action="/tseni/" aria-label="Цена за залата за събития"
+      data-weekday-up4-small="350" data-weekday-up8-small="450" data-weekend-up4-small="450" data-weekend-up8-small="550"
+      data-weekday-up4-large="400" data-weekday-up8-large="500" data-weekend-up4-large="500" data-weekend-up8-large="600">
+      <label>Гости<select name="guests"><option value="small">до 100</option><option value="large">101–150</option></select></label>
+      <label>Ден<select name="day"><option value="weekday">делник</option><option value="weekend">почивен ден</option></select></label>
+      <label>Времетраене<select name="duration"><option value="up4">до 4 часа</option><option value="up8">от 4 до 8 часа</option></select></label>
+      <p><output>350 €</output><small>залата, без ДДС</small></p>
+      <a class="btn btn-primary" href="/kontakti/?space=event-hall#zapitvane">Запитай за тази цена</a>
+    </form>
   </div>
 </section>
 

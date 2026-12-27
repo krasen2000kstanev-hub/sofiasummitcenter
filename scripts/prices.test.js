@@ -85,3 +85,13 @@ test('an extra on request is listed and left out of the total', () => {
   assert.strictEqual(quote.total, 300);
   assert.deepStrictEqual(quote.pending, ['Лендинг']);
 });
+
+test('the homepage hall prices match the price list', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const page = (name) => fs.readFileSync(path.join(__dirname, '../src/pages', name), 'utf8');
+  const cells = [...page('tseni/index.html').matchAll(/data-room="event-hall" data-day="(\w+)" data-duration="(\w+)" data-guests="(\w+)" data-price="(\d+)"/g)];
+  const home = page('index.html');
+  assert.strictEqual(cells.length, 8);
+  for (const [, day, duration, guests, price] of cells) assert.ok(home.includes(`data-${day}-${duration}-${guests}="${price}"`), `${day} ${duration} ${guests}: ${price}`);
+});

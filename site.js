@@ -202,3 +202,19 @@
     });
   }
 })();
+
+// Homepage: hall price from three choices, passed on to the inquiry form.
+(function () {
+  var form = document.getElementById('quick-price');
+  if (!form) return;
+  function update() {
+    var label = function (name) { return form.elements[name].selectedOptions[0].text; };
+    var price = form.getAttribute('data-' + form.elements.day.value + '-' + form.elements.duration.value + '-' + form.elements.guests.value);
+    form.querySelector('output').textContent = price + ' €';
+    form.querySelector('a').href = '/kontakti/?space=event-hall&message=' + encodeURIComponent(
+      'Зала за събития: ' + label('guests') + ' гости, ' + label('day') + ', ' + label('duration') + '. Ориентировъчна цена: ' + price + ' € без ДДС.') + '#zapitvane';
+  }
+  form.addEventListener('change', update);
+  form.addEventListener('submit', function (event) { event.preventDefault(); });
+  update();
+})();

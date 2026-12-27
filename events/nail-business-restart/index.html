@@ -365,9 +365,11 @@
   .reg-submit[aria-disabled="true"],.reg-submit:disabled{opacity:.55;cursor:not-allowed;}
   .reg-note{color:var(--muted);font-size:.8rem;line-height:1.5;margin:10px 0 0;}
 
-  .tix-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
-  @media (max-width:900px){.tix-grid{grid-template-columns:1fr 1fr;}}
-  @media (max-width:560px){.tix-grid{grid-template-columns:1fr;}}
+  .tix-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;}
+  @media (max-width:800px){.tix-grid{grid-template-columns:minmax(0,1fr);}}
+  .tix-card.is-selected{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink);}
+  .schedule-tix .promo-box{max-width:460px;}
+  .reg-col{max-width:820px;scroll-margin-top:110px;}
   .tix-card{
     background:var(--paper-2);border:1px solid var(--line);border-radius:6px;
     padding:28px 22px;display:flex;flex-direction:column;gap:16px;position:relative;
@@ -803,48 +805,7 @@
 
   <section class="schedule-tix" id="tickets">
     <div class="wrap">
-      <div class="st-grid two-col">
-        <div class="st-col">
-          <span class="kicker">Записване</span>
-          <h3>Регистрирай данните си</h3>
-          <p class="reg-intro">Попълни формата, избери билет и при нужда въведи промокод. След изпращане ще създадем поръчката и ще те пренасочим към защитената страница на Банка ДСК.</p>
-          <form class="reg-form" id="regForm" action="" method="POST" target="_blank" novalidate>
-            <div class="reg-grid">
-              <label class="reg-field"><span>Име и фамилия*</span>
-                <input type="text" name="fullName" autocomplete="name" required>
-              </label>
-              <label class="reg-field"><span>Имейл*</span>
-                <input type="email" name="email" autocomplete="email" required>
-              </label>
-              <label class="reg-field"><span>Телефон*</span>
-                <input type="tel" name="phone" autocomplete="tel" required>
-              </label>
-              <label class="reg-field"><span>Брой участници</span>
-                <select id="attendeeCount" name="attendeesCount" required>
-                  <option value="1">1 участник</option>
-                  <option value="2">2 участници</option>
-                  <option value="3">3 участници</option>
-                </select>
-              </label>
-              <label class="reg-field"><span>Тип билет*</span>
-                <select id="ticketType" name="ticketType" required>
-                  <option value="basic">Основен билет</option>
-                  <option value="module">Един модул</option>
-                  <option value="full">Пълен пакет</option>
-                </select>
-              </label>
-            </div>
-            <div class="reg-extra" id="regExtraAttendees" hidden></div>
-            <label class="reg-consent">
-              <input type="checkbox" name="agreeTerms" required>
-              <span>Съгласен/на съм с <a href="terms.html" target="_blank" rel="noopener">Общите условия</a> и <a href="privacy.html" target="_blank" rel="noopener">Политиката за поверителност</a>*</span>
-            </label>
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAG8M1CIGktIFeFBJ" data-language="bg" data-size="flexible" style="margin:12px 0"></div>
-            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-            <button class="reg-submit" id="regSubmitBtn" type="submit" aria-disabled="true" disabled>Изпрати данните</button>
-            <p class="reg-note" id="regFormNote">Формата за записване ще бъде активна скоро.</p>
-          </form>
-        </div>
+      <div class="st-grid">
         <div class="st-col">
           <span class="kicker">Места</span>
           <h3>Билети</h3>
@@ -894,6 +855,47 @@
             </div>
           </div>
           <p class="pay-note">Плащането се извършва чрез защитената платежна страница на Банка ДСК. Преди покупка виж <a href="terms.html" target="_blank" rel="noopener">Общите условия</a>, <a href="privacy.html" target="_blank" rel="noopener">Политиката за поверителност</a> и <a href="refund.html" target="_blank" rel="noopener">условията за отказ и прехвърляне</a>.</p>
+        </div>
+        <div class="st-col reg-col" id="regCol">
+          <span class="kicker">Записване</span>
+          <h3>Регистрирай данните си</h3>
+          <p class="reg-intro">Попълни формата, избери билет и при нужда въведи промокод. След изпращане ще създадем поръчката и ще те пренасочим към защитената страница на Банка ДСК.</p>
+          <form class="reg-form" id="regForm" action="" method="POST" target="_blank" novalidate>
+            <div class="reg-grid">
+              <label class="reg-field"><span>Име и фамилия*</span>
+                <input type="text" name="fullName" autocomplete="name" required>
+              </label>
+              <label class="reg-field"><span>Имейл*</span>
+                <input type="email" name="email" autocomplete="email" required>
+              </label>
+              <label class="reg-field"><span>Телефон*</span>
+                <input type="tel" name="phone" autocomplete="tel" required>
+              </label>
+              <label class="reg-field"><span>Брой участници</span>
+                <select id="attendeeCount" name="attendeesCount" required>
+                  <option value="1">1 участник</option>
+                  <option value="2">2 участници</option>
+                  <option value="3">3 участници</option>
+                </select>
+              </label>
+              <label class="reg-field"><span>Тип билет*</span>
+                <select id="ticketType" name="ticketType" required>
+                  <option value="basic">Основен билет</option>
+                  <option value="module">Един модул</option>
+                  <option value="full">Пълен пакет</option>
+                </select>
+              </label>
+            </div>
+            <div class="reg-extra" id="regExtraAttendees" hidden></div>
+            <label class="reg-consent">
+              <input type="checkbox" name="agreeTerms" required>
+              <span>Съгласен/на съм с <a href="terms.html" target="_blank" rel="noopener">Общите условия</a> и <a href="privacy.html" target="_blank" rel="noopener">Политиката за поверителност</a>*</span>
+            </label>
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAG8M1CIGktIFeFBJ" data-language="bg" data-size="flexible" style="margin:12px 0"></div>
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            <button class="reg-submit" id="regSubmitBtn" type="submit" aria-disabled="true" disabled>Изпрати данните</button>
+            <p class="reg-note" id="regFormNote">Формата за записване ще бъде активна скоро.</p>
+          </form>
         </div>
       </div>
     </div>
@@ -1585,6 +1587,13 @@
     promoInput.addEventListener('input', scheduleQuote);
     countSelect.addEventListener('change', function(){ updatePromoUi(); scheduleQuote(); });
     ticketType.addEventListener('change', scheduleQuote);
+    function markSelected(){
+      Object.keys(TICKETS).forEach(function(key){
+        var btn = document.getElementById(TICKETS[key].btnId);
+        if (btn) btn.closest('.tix-card').classList.toggle('is-selected', ticketType.value === key);
+      });
+    }
+    ticketType.addEventListener('change', markSelected);
     promoInput.addEventListener('keydown', function(e){
       if (e.key === 'Enter') { e.preventDefault(); refreshQuote(true); }
     });
@@ -1600,6 +1609,11 @@
         e.preventDefault();
         if (ticketType) ticketType.value = key;
         ticketType && ticketType.dispatchEvent(new Event('change'));
+        // The form is below the tickets: take the visitor there until it is filled in.
+        if (!form.checkValidity()) {
+          document.getElementById('regCol').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          return;
+        }
         if (typeof form.requestSubmit === 'function') form.requestSubmit();
         else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       });
