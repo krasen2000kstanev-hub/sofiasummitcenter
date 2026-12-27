@@ -2,6 +2,7 @@
 // Renders src/pages/**/index.html into _site using the shared layout, header and footer.
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -108,8 +109,16 @@ function findPages(dir, base = dir) {
   });
 }
 
+// Browsers and the CDN keep site.css and site.js for hours; a hash in the address makes every change show at once.
+function versionAssets(html) {
+  return html.replace(/"\/(site\.(?:css|js))"/g, (_, file) => {
+    const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex').slice(0, 10);
+    return `"/${file}?v=${hash}"`;
+  });
+}
+
 function loadTemplates() {
-  const templates = { layout: fs.readFileSync(path.join(SRC, 'layout.html'), 'utf8') };
+  const templates = { layout: versionAssets(fs.readFileSync(path.join(SRC, 'layout.html'), 'utf8')) };
   for (const file of fs.readdirSync(path.join(SRC, 'partials'))) {
     templates[file.replace(/\.html$/, '')] = fs.readFileSync(path.join(SRC, 'partials', file), 'utf8');
   }
@@ -168,4 +177,4 @@ function build() {
 
 if (require.main === module) build();
 
-module.exports = { urlFor, fill, markCurrent, parsePage, renderPage, breadcrumbData, faqData, sitemapXml };
+module.exports = { urlFor, fill, markCurrent, parsePage, renderPage, breadcrumbData, faqData, sitemapXml, versionAssets };

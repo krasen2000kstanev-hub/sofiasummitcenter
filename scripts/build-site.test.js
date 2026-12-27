@@ -1,7 +1,7 @@
 // Run with: node --test scripts/build-site.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { urlFor, fill, renderPage, breadcrumbData, faqData, sitemapXml } = require('./build-site.js');
+const { urlFor, fill, renderPage, breadcrumbData, faqData, sitemapXml, versionAssets } = require('./build-site.js');
 
 const templates = {
   layout: '<html lang="{{lang}}"><title>{{title}}</title><meta content="{{description}}"><link href="{{canonical}}"><meta content="{{image}}">{{hreflang}}{{jsonld}}{{header}}{{content}}{{footer}}</html>',
@@ -78,4 +78,9 @@ test('sitemap merges built pages with extra pages without duplicates', () => {
   assert.match(xml, /<loc>https:\/\/sofiasummit\.bg\/events\/x\/<\/loc>/);
   const dated = sitemapXml(new Set(['/']), [], (loc) => (loc.endsWith('/') ? '2026-12-02' : ''));
   assert.match(dated, /<loc>https:\/\/sofiasummit\.bg\/<\/loc><lastmod>2026-12-02<\/lastmod>/);
+});
+
+test('shared css and js carry a content hash so cached copies are not reused', () => {
+  const html = versionAssets('<link href="/site.css"><script src="/site.js"></script>');
+  assert.match(html, /"\/site\.css\?v=[0-9a-f]{10}".*"\/site\.js\?v=[0-9a-f]{10}"/);
 });
