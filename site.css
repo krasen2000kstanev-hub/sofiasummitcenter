@@ -128,8 +128,8 @@ main,.site-footer{position:relative;z-index:1}
 .space-card{display:flex;flex-direction:column}
 .space-card>img{width:100%;aspect-ratio:16/10;margin-bottom:18px;object-fit:cover;border-radius:calc(var(--radius) - 2px)}
 .space-card h2{font-size:1.25rem}
-.space-card h2 a{color:inherit;text-decoration:none}
-.space-card h2 a:hover{color:var(--accent)}
+.space-card h2 a,.space-card h3 a{color:inherit;text-decoration:none}
+.space-card h2 a:hover,.space-card h3 a:hover{color:var(--accent)}
 .space-meta{display:flex;flex-direction:column;gap:6px;margin-bottom:20px;list-style:none;color:var(--ink-soft);font-size:.92rem}
 .space-meta b{color:var(--ink);font-weight:600}
 .space-card .btn{align-self:flex-start;margin-top:auto}
@@ -287,3 +287,8 @@ main,.site-footer{position:relative;z-index:1}
   .home-hero .logos{order:2}
 }
 @media(max-width:600px){.logos span{flex-basis:100%}.logos img{width:calc(33.3% - 8px)}}
+.hero-price{margin:22px 0 0;color:var(--ink-soft)}
+.hero-price b{display:block;font:800 1.9rem/1.2 Unbounded,sans-serif;color:var(--accent)}
+.past-title{margin:44px 0 20px;font-size:1.25rem}
+.space-card .card-title{margin-top:0}
+.space-card>img[src*="hr-rush-sofia-01"]{object-position:50% 12%}

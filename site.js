@@ -210,8 +210,11 @@
   function update() {
     var label = function (name) { return form.elements[name].selectedOptions[0].text; };
     var price = form.getAttribute('data-' + form.elements.day.value + '-' + form.elements.duration.value + '-' + form.elements.guests.value);
-    form.querySelector('output').textContent = price + ' €';
-    form.querySelector('a').href = '/kontakti/?space=event-hall&message=' + encodeURIComponent(
+    var en = document.documentElement.lang === 'en';
+    form.querySelector('output').textContent = en ? '€' + price : price + ' €';
+    form.querySelector('a').href = en ? '/en/contact/?space=event-hall&message=' + encodeURIComponent(
+      'Event hall: ' + label('guests') + ' guests, ' + label('day') + ', ' + label('duration') + '. Estimated price: €' + price + ' excl. VAT.') + '#inquiry'
+      : '/kontakti/?space=event-hall&message=' + encodeURIComponent(
       'Зала за събития: ' + label('guests') + ' гости, ' + label('day') + ', ' + label('duration') + '. Ориентировъчна цена: ' + price + ' € без ДДС.') + '#zapitvane';
   }
   form.addEventListener('change', update);

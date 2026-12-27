@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;900&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="../../analytics-consent.js" defer></script>
-<title>Nails Restart Second Edition</title>
+<title>Nails Restart: събитие за маникюристи, 11 април 2027, София</title>
 <meta name="description" content="Nails Restart Second Edition: събитие за маникюристи на 11 април 2027 в Sofia Summit Center, София. Лекции в Зала 1 и практически модули в Зала 2.">
 <meta property="og:title" content="Nails Restart Second Edition">
 <meta property="og:description" content="Бизнес и практически умения за маникюристи, които искат повече клиенти, по-силно онлайн присъствие и развитие в професията.">
@@ -15,6 +15,8 @@
 <meta property="og:locale" content="bg_BG">
 <meta name="twitter:card" content="summary">
 <meta http-equiv="Content-Language" content="bg">
+<!-- For search engines that do not run scripts; the script below refreshes it from SITE_CONFIG. -->
+<script type="application/ld+json" id="event-ld">{"@context": "https://schema.org", "@type": "Event", "name": "Nails Restart Second Edition", "description": "Професионално събитие за маникюристи с бизнес теми, лекции и практически модули.", "image": "https://sofiasummit.bg/assets/nail-business-restart-hero.webp", "url": "https://sofiasummit.bg/events/nail-business-restart/", "startDate": "2027-04-11T09:00:00+03:00", "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode", "eventStatus": "https://schema.org/EventScheduled", "location": {"@type": "Place", "name": "Sofia Summit Center", "address": {"@type": "PostalAddress", "streetAddress": "ул. „8-ми декември“ 13", "addressLocality": "София", "addressCountry": "BG"}}, "offers": [{"@type": "Offer", "name": "Основен билет", "price": "90", "priceCurrency": "EUR", "url": "https://sofiasummit.bg/events/nail-business-restart/#tickets"}, {"@type": "Offer", "name": "Един модул", "price": "20", "priceCurrency": "EUR", "url": "https://sofiasummit.bg/events/nail-business-restart/#tickets"}, {"@type": "Offer", "name": "Пълен пакет", "price": "120", "priceCurrency": "EUR", "url": "https://sofiasummit.bg/events/nail-business-restart/#tickets"}]}</script>
 <!--
   Platform note: this page is published as a single self-contained Artifact.
   The hosting platform controls the real <html lang>, <head>, canonical URL
@@ -1829,6 +1831,9 @@
         '@context': 'https://schema.org',
         '@type': 'Event',
         name: SITE_CONFIG.eventName,
+        description: 'Професионално събитие за маникюристи с бизнес теми, лекции и практически модули.',
+        image: 'https://sofiasummit.bg/assets/nail-business-restart-hero.webp',
+        url: ticketsUrl.split('#')[0],
         startDate: SITE_CONFIG.eventDateISO,
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
         eventStatus: 'https://schema.org/EventScheduled',
@@ -1848,7 +1853,7 @@
           { '@type': 'Offer', name: 'Пълен пакет', price: String(SITE_CONFIG.pricing.full), priceCurrency: SITE_CONFIG.pricing.currency, url: ticketsUrl },
         ]
       };
-      var ldScript = document.createElement('script');
+      var ldScript = document.getElementById('event-ld') || document.createElement('script');
       ldScript.type = 'application/ld+json';
       ldScript.textContent = JSON.stringify(eventSchema);
       (document.head || document.body).appendChild(ldScript);

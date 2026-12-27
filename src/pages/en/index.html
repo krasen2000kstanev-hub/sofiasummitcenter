@@ -10,11 +10,23 @@
           <a class="btn btn-primary" href="/en/contact/#inquiry">Check a date</a>
           <a class="btn btn-ghost" href="/en/prices/">See prices</a>
         </div>
+        <div class="trust"><span class="review-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span><b>5.0 on Google</b><span>52 reviews</span><a href="#reviews">Read them</a><span class="trust-quote">“The space adapts to different formats and the team is flexible.” (translated)</span><span>Nadya Petrova, Google</span></div>
       </div>
       <figure class="page-hero-photo">
         <img src="/assets/home/hero-audience.jpg" alt="Audience at an event in the Sofia Summit Center hall" width="1500" height="1000">
       </figure>
     </div>
+    <!-- The prices repeat the event-hall table in /tseni/; scripts/prices.test.js fails if they differ. -->
+    <form class="quick-price" id="quick-price" action="/en/prices/" aria-label="Event hall price"
+      data-weekday-up4-small="350" data-weekday-up8-small="450" data-weekend-up4-small="450" data-weekend-up8-small="550"
+      data-weekday-up4-large="400" data-weekday-up8-large="500" data-weekend-up4-large="500" data-weekend-up8-large="600">
+      <label>Guests<select name="guests"><option value="small">up to 100</option><option value="large">101–150</option></select></label>
+      <label>Day<select name="day"><option value="weekday">weekday</option><option value="weekend">weekend or holiday</option></select></label>
+      <label>Duration<select name="duration"><option value="up4">up to 4 hours</option><option value="up8">4 to 8 hours</option></select></label>
+      <p><output>€350</output><small>the hall, excl. VAT</small></p>
+      <a class="btn btn-primary" href="/en/contact/?space=event-hall#inquiry">Ask about this price</a>
+    </form>
+    <div class="logos"><span>Our partners</span><img src="/assets/partners/kaufland.png" alt="Kaufland" loading="lazy"><img src="/assets/partners/easycredit-logo.png" alt="EasyCredit" loading="lazy"><img src="/assets/partners/bapm-logo.png" alt="Bulgarian Association for People Management" loading="lazy"><img src="/assets/partners/bulgarian-olympic-committee.jpg" alt="Bulgarian Olympic Committee" loading="lazy"><img src="/assets/partners/careerpro.png" alt="CareerPro.bg" loading="lazy"></div>
   </div>
 </section>
 
@@ -99,10 +111,10 @@
     </div>
     <ul class="card-grid space-grid">
       <li class="card space-card">
-        <img src="/events/national-youth-summit/assets/events/mission100-panel.jpg" alt="Panel discussion at a Mission 100 event in Sofia Summit Center" width="2048" height="1153" loading="lazy">
-        <p class="eyebrow">2 December 2026 · Free</p>
-        <h3>National Youth Summit</h3>
-        <a class="btn btn-ghost" href="/events/national-youth-summit/" target="_blank" rel="noopener" hreflang="bg">Learn more ↗</a>
+        <img src="/assets/event-photos/career-cafe-card.svg" alt="Career Cafe at Sofia Summit Center" loading="lazy">
+        <p class="eyebrow">26 January 2027</p>
+        <h3>Career Cafe</h3>
+        <a class="btn btn-ghost" href="/events/career-cafe/" target="_blank" rel="noopener" hreflang="bg">Learn more ↗</a>
       </li>
       <li class="card space-card">
         <img src="/events/bulgarian-hr-network/assets/events/hr-2026-10-28-group.jpg" alt="Group photo from a Bulgarian HR Network meeting" width="1920" height="1081" loading="lazy">
@@ -111,16 +123,31 @@
         <a class="btn btn-ghost" href="/events/bulgarian-hr-network/" target="_blank" rel="noopener" hreflang="bg">Learn more ↗</a>
       </li>
       <li class="card space-card">
-        <img src="/assets/event-photos/career-cafe-card.svg" alt="Career Cafe at Sofia Summit Center" loading="lazy">
-        <p class="eyebrow">26 January 2027</p>
-        <h3>Career Cafe</h3>
-        <a class="btn btn-ghost" href="/events/career-cafe/" target="_blank" rel="noopener" hreflang="bg">Learn more ↗</a>
-      </li>
-      <li class="card space-card">
         <img src="/assets/nail-business-restart-hero.webp" alt="Nails Restart Second Edition, an event for nail technicians" loading="lazy">
         <p class="eyebrow">11 April 2027</p>
         <h3>Nails Restart Second Edition</h3>
         <a class="btn btn-ghost" href="/events/nail-business-restart/" target="_blank" rel="noopener" hreflang="bg">Learn more ↗</a>
+      </li>
+    </ul>
+    <h3 class="past-title">How recent events went</h3>
+    <ul class="card-grid space-grid">
+      <li class="card space-card">
+        <img src="/events/bulgarian-hr-network/assets/events/hr-2026-12-09-stage-960.webp" alt="The stage at the meeting" width="960" height="540" loading="lazy">
+        <p class="eyebrow">Bulgarian HR Network · 9 December 2026</p>
+        <h3><a href="/events/bulgarian-hr-network/statii/hr-otvad-logikata-2026-12-09/" target="_blank" rel="noopener" hreflang="bg">HR beyond logic: the Christmas meeting</a></h3>
+        <a class="btn btn-ghost" href="/events/bulgarian-hr-network/statii/hr-otvad-logikata-2026-12-09/" target="_blank" rel="noopener" hreflang="bg">How it went ↗</a>
+      </li>
+      <li class="card space-card">
+        <img src="/events/national-youth-summit/assets/events/mission100-panel.jpg" alt="Panel discussion at a Mission 100 event in Sofia Summit Center" width="2048" height="1153" loading="lazy">
+        <p class="eyebrow">2 December 2026</p>
+        <h3>National Youth Summit</h3>
+        <a class="btn btn-ghost" href="/events/national-youth-summit/" target="_blank" rel="noopener" hreflang="bg">See the event ↗</a>
+      </li>
+      <li class="card space-card">
+        <img src="/events/bulgarian-hr-network/assets/events/hr-2026-11-11-stage-960.webp" alt="Participants on stage" width="960" height="540" loading="lazy">
+        <p class="eyebrow">Bulgarian HR Network · 11 November 2026</p>
+        <h3><a href="/events/bulgarian-hr-network/statii/read-the-room-2026-11-11/" target="_blank" rel="noopener" hreflang="bg">Read the Room. Read the Person.</a></h3>
+        <a class="btn btn-ghost" href="/events/bulgarian-hr-network/statii/read-the-room-2026-11-11/" target="_blank" rel="noopener" hreflang="bg">How it went ↗</a>
       </li>
     </ul>
     <div class="btn-row">
@@ -130,7 +157,7 @@
   </div>
 </section>
 
-<section class="band band-tint">
+<section class="band band-tint" id="reviews">
   <div class="wrap">
     <div class="sechead">
       <p class="eyebrow">Google reviews</p>
