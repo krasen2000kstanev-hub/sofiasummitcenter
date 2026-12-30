@@ -258,6 +258,7 @@ async function check(code) {
       ok:        () => show('ok',   '✓ ' + r.name, (r.company ? r.company + '. ' : '') + (r.full ? 'Всички маси са пълни: добавете маса или места в „Зала“.' : 'Заведете го до маса ' + r.table + '.'), r.table),
       already:   () => show('warn', 'Вече е влязъл: ' + r.name, 'В ' + r.time + (r.by ? ', проверил ' + r.by : '') + '. Проверете дали е същият човек.', r.table),
       otherdate: () => show('bad',  'Билет за друго събитие', r.name + ': билетът е за ' + r.date),
+      past:      () => show('warn', 'Събитието е минало', r.name + ': нищо не е променено. Изберете днешното събитие отгоре.'),
       unknown:   () => show('bad',  'Няма такъв билет: ' + r.code, 'Напишете името на човека в полето отдолу.'),
       pin:       logout,
       locked:    () => show('bad', 'Твърде много грешни ПИН-ове', 'Изчакайте 10 минути и опитайте пак.'),
@@ -349,19 +350,30 @@ $('loginForm').onsubmit = async e => {
 $('logout').onclick = logout;
 
 // Събития: днешното по подразбиране; изборът се помни на телефона.
+let pastSlugs = [];
 function fillEvents(r) {
   const sel = $('eventSel'); sel.replaceChildren();
   for (const e of r.events || []) { const o = el('option', e.date + ' · ' + e.name + ' (' + e.total + ')'); o.value = e.slug; sel.append(o); }
+  pastSlugs = (r.past || []).map(e => e.slug);
+  if (pastSlugs.length) {
+    const g = el('optgroup'); g.label = 'Минали събития (само преглед)';
+    for (const e of r.past) { const o = el('option', e.date + (e.in ? ' · дошли ' + e.in + ' от ' + e.total : ' · ' + e.total + ' билета, без отметки') + ' · ' + e.name.replace(' · ' + e.date, '')); o.value = e.slug; g.append(o); }
+    sel.append(g);
+  }
   if (!sel.options.length) { const o = el('option', 'Няма предстоящи събития с билети'); o.value = ''; sel.append(o); }
-  eventSlug = [...sel.options].some(o => o.value === eventSlug) ? eventSlug : r.current || sel.options[0].value;
+  // Запомнено минало събитие не измества предстоящото: на входа винаги се отваря то.
+  const known = [...sel.options].some(o => o.value === eventSlug);
+  eventSlug = known && !(r.current && pastSlugs.includes(eventSlug)) ? eventSlug : r.current || sel.options[0].value;
   sel.value = eventSlug; localStorage.setItem('checkinEvent', eventSlug);
   $('count').textContent = '';
+  if (pastSlugs.includes(eventSlug)) location.hash = '#list';
   if (!$('hall').hidden) loadHall();
   if (!$('list').hidden) loadList();
 }
 $('eventSel').onchange = e => {
   eventSlug = e.target.value; localStorage.setItem('checkinEvent', eventSlug);
   $('count').textContent = ''; $('found').replaceChildren();
+  if (pastSlugs.includes(eventSlug)) location.hash = '#list';
   show('', 'Насочете камерата към QR кода', 'Или въведете кода от билета или името отдолу.');
   if (!$('hall').hidden) loadHall();
   if (!$('list').hidden) { listRows = []; renderList(); loadList(); }

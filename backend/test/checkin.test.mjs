@@ -71,7 +71,13 @@ test('чекиране: ПИН, маси, повторно, друго съби�
   assert.equal((await call(env, '/api/checkin', { pin: 'nope', event: ev })).status, 'pin');
   const evs = await staff(env, { action: 'events' });
   assert.equal(evs.current, ev);
-  assert.deepEqual(evs.events.map((e) => e.total), [3]); // старото събитие не се показва
+  assert.deepEqual(evs.events.map((e) => e.total), [3]); // старото събитие не е сред предстоящите…
+  assert.equal(evs.past.length, 1);                      // …а сред миналите, само за преглед
+  const old = evs.past[0];
+  const code = env.DB.raw.prepare('SELECT a.ticket_token t FROM attendees a JOIN orders o ON o.id = a.order_id JOIN events e ON e.id = o.event_id WHERE e.slug = ?').get(old.slug).t;
+  assert.equal((await staff(env, { event: old.slug, code })).status, 'past');
+  assert.match(await staff(env, { event: old.slug, action: 'export' }), new RegExp(code));
+  assert.equal((await staff(env, { action: 'events' })).past[0].in, old.in); // нищо не е отбелязано
 
   let r = await staff(env, { code: 'ab23' });
   assert.deepEqual([r.status, r.name, r.company, r.table, r.by, r.count.in, r.count.total], ['ok', 'Мария Тестова', 'Лидл', 1, 'Красен', 1, 3]);

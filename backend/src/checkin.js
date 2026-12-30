@@ -44,6 +44,9 @@ async function eventRows(env, slug) {
 }
 const countOf = (rows) => ({ in: rows.filter((r) => r.checked_in_at).length, total: rows.length });
 
+// Събитие отпреди повече от 2 дни е минало: гледа се, но вече не се чекира в него.
+const cutoff = () => new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
+
 async function check(env, body) {
   const code = clean(body.code, 20).toUpperCase();
   const rows = await eventRows(env, clean(body.event, 120));
@@ -51,6 +54,7 @@ async function check(env, body) {
   const ticket = code && await env.DB.prepare(`${TICKET_SQL} AND a.ticket_token = ?`).bind(code).first();
   if (!ticket) return { status: 'unknown', code, count };
   if (ticket.slug !== clean(body.event, 120)) return { status: 'otherdate', code, name: ticket.full_name, date: `${ticket.event_name}, ${sofiaDate(ticket.starts_at)}`, count };
+  if (ticket.starts_at.slice(0, 10) < cutoff()) return { status: 'past', code, name: ticket.full_name, count };
   if (ticket.checked_in_at) return { status: 'already', code, name: ticket.full_name, time: sofiaTime(ticket.checked_in_at), by: ticket.checked_in_by || '', table: ticket.table_no || '', count };
   const table = pickTable(rows.filter((r) => r.checked_in_at), ticket.organization, Number(ticket.tables) || 6, Number(ticket.seats) || 0);
   // Офлайн чекиране идва по-късно с часа на идване (at); приема се само ако е от последните 12 часа.
@@ -63,13 +67,13 @@ async function check(env, body) {
 }
 
 async function events(env) {
-  const from = new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
-  const rows = (await env.DB.prepare(`SELECT e.slug, e.name, e.starts_at,
-      (SELECT COUNT(*) FROM attendees a JOIN orders o ON o.id = a.order_id WHERE o.event_id = e.id AND o.status = 'paid') total
-    FROM events e WHERE substr(e.starts_at, 1, 10) >= ? ORDER BY e.starts_at LIMIT 30`).bind(from).all()).results || [];
+  const load = async (when, order) => (await env.DB.prepare(`SELECT e.slug, e.name, e.starts_at, COUNT(*) total, COUNT(a.checked_in_at) came
+    FROM events e JOIN orders o ON o.event_id = e.id AND o.status = 'paid' JOIN attendees a ON a.order_id = o.id
+    WHERE substr(e.starts_at, 1, 10) ${when} ? GROUP BY e.id ORDER BY e.starts_at ${order} LIMIT 100`).bind(cutoff()).all()).results || [];
   const today = sofiaDate(new Date().toISOString());
-  const list = rows.filter((r) => r.total > 0).map((r) => ({ slug: r.slug, name: r.name, date: sofiaDate(r.starts_at), total: r.total }));
-  return { status: 'ok', events: list, current: (list.find((e) => e.date === today) || list[0] || {}).slug || '' };
+  const view = (r) => ({ slug: r.slug, name: r.name, date: sofiaDate(r.starts_at), total: r.total, in: r.came });
+  const list = (await load('>=', 'ASC')).map(view), past = (await load('<', 'DESC')).map(view);
+  return { status: 'ok', events: list, past, current: (list.find((e) => e.date === today) || list[0] || {}).slug || '' };
 }
 
 async function hall(env, body) {
