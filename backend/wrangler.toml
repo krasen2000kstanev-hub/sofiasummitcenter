@@ -10,7 +10,7 @@ fallthrough = true
 [vars]
 PUBLIC_SITE_URL = "https://sofiasummit.bg"
 EMAIL_FROM = "tickets@sofiasummit.bg"
-HRR_APPLICATION_SEASON = "9"
+HRR_APPLICATION_SEASON = "10"
 HRR_APPLICATION_NOTIFICATION_EMAIL = "tsvetelin@pleggi.com,Yoanna.p.mihova@gmail.com"
 HRR_ROSTER_ALERT_EMAIL = "hr.rushforpractice@gmail.com,tsvetelin@pleggi.com"
 HRR_BLOCKED_EMAILS = "z.raponqrova@pgzknezha.bg"
