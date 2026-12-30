@@ -136,6 +136,9 @@
     }
   }
 
+  // The youth summit page keeps the original banner.
+  var compactBanner = location.pathname.indexOf('/events/national-youth-summit') !== 0;
+
   function policyUrl() {
     return location.pathname.indexOf('/events/career-cafe') === 0 ? '/events/career-cafe/biskvitki/' : '/privacy.html';
   }
@@ -145,6 +148,7 @@
     var style = document.createElement('style');
     style.id = 'sofia-cookie-banner-styles';
     style.textContent = '.sofia-cookie-banner{position:fixed;z-index:99999;left:16px;right:16px;bottom:16px;max-height:calc(100vh - 32px);overflow:auto;padding:16px 20px;background:#fff;color:#171717;border:1px solid #ddd;border-radius:12px;box-shadow:0 8px 30px #0002;font:14px/1.4 system-ui,sans-serif}.sofia-cookie-banner-inner{max-width:1100px;margin:auto;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}.sofia-cookie-banner p{margin:0;line-height:1.5;flex:1 1 420px;color:#171717}.sofia-cookie-banner b{color:#171717}.sofia-cookie-banner a{color:#123b86}.sofia-cookie-banner-actions{display:flex;gap:8px;flex-wrap:wrap}.sofia-cookie-banner button{min-height:42px;padding:10px 14px;border:1px solid #123b86;border-radius:6px;background:#fff;color:#123b86;font:inherit;font-weight:600;cursor:pointer}.sofia-cookie-banner button[data-cookie="accept"],.sofia-cookie-banner button[data-cookie="reject"]{background:#123b86;color:#fff}.sofia-cookie-banner button:focus-visible{outline:2px solid #123b86;outline-offset:2px}.sofia-cookie-prefs{max-width:1100px;margin:14px auto 0;padding-top:14px;border-top:1px solid #e5e5e5;display:grid;gap:10px}.sofia-cookie-prefs[hidden]{display:none}.sofia-cookie-prefs label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.sofia-cookie-prefs input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:#123b86}.sofia-cookie-prefs small{display:block;color:#555}.sofia-cookie-prefs .sofia-cookie-save{justify-self:start}@media(max-width:600px){.sofia-cookie-banner{left:10px;right:10px;bottom:10px;padding:14px 12px}.sofia-cookie-banner-inner{display:block}.sofia-cookie-banner p{font-size:13px;margin-bottom:12px}.sofia-cookie-banner-actions{display:grid;grid-template-columns:1fr}.sofia-cookie-banner button{width:100%;min-height:44px}.sofia-cookie-prefs .sofia-cookie-save{justify-self:stretch}}';
+    if (compactBanner) style.textContent += '@media(max-width:600px){.sofia-cookie-banner-actions{grid-template-columns:1fr 1fr;gap:4px 8px}.sofia-cookie-banner button{padding:8px}.sofia-cookie-banner button[data-cookie="settings"]{order:1;grid-column:1/-1;border-color:transparent;text-decoration:underline;text-underline-offset:3px}}';
     document.head.appendChild(style);
   }
 
@@ -166,7 +170,7 @@
       marketing: 'Marketing', marketingText: 'Meta Pixel, measuring ad campaigns on Facebook and Instagram.', save: 'Save choice'
     } : {
       label: 'Настройки за бисквитки',
-      text: 'Използваме необходими бисквитки, за да работи сайтът. Аналитичните (Google Analytics) и маркетинговите (Meta Pixel) бисквитки се включват само ако ги разрешите. Можете да промените избора си по всяко време.',
+      text: compactBanner ? 'По подразбиране сайтът ползва само необходимите бисквитки. Google Analytics (статистика) и Meta Pixel (реклама) се включват само ако разрешите. Изборът се променя по всяко време.' : 'Използваме необходими бисквитки, за да работи сайтът. Аналитичните (Google Analytics) и маркетинговите (Meta Pixel) бисквитки се включват само ако ги разрешите. Можете да промените избора си по всяко време.',
       policy: 'Политика за бисквитки', reject: 'Отказвам всички', settings: 'Настройки', accept: 'Приемам всички',
       necessary: 'Необходими', necessaryText: 'Нужни за работата на сайта и за запомняне на този избор. Винаги включени.',
       analytics: 'Аналитични', analyticsText: 'Google Analytics — анонимна статистика за посещенията.',
