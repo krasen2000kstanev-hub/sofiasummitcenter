@@ -292,3 +292,11 @@ main,.site-footer{position:relative;z-index:1}
 .past-title{margin:44px 0 20px;font-size:1.25rem}
 .space-card .card-title{margin-top:0}
 .space-card>img[src*="hr-rush-sofia-01"]{object-position:50% 12%}
+@media(max-width:640px){
+  .extras-table{min-width:0;font-size:.84rem}
+  .extras-table th,.extras-table td{padding:12px 6px;overflow-wrap:break-word}
+  .extras-table th:first-child{padding-left:14px}
+  .extras-table thead th{font-size:.72rem}
+  .extras-table thead th:nth-child(2){min-width:58px}
+  .band .fact-grid{grid-template-columns:1fr 1fr;gap:12px}
+}
