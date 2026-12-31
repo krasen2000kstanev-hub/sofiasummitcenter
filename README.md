@@ -9,7 +9,7 @@ Website for Sofia Summit Center, an event and meeting venue in Studentski grad, 
 - `styles.css`, `styles-enhancements.css`, `design-overrides.css`, `script.js` — homepage styling and behavior.
 - `assets/` — venue photos, logos and supporting media.
 - `events/` — standalone landing pages for individual events. The first event page is `events/nail-business-restart/index.html` for NAIL BUSINESS RE:START.
-- `events/bulgarian-hr-network/` — public Bulgarian HR Network page. Its next meeting is on 11 November 2026 with Iliyana Tarnina ("Read the Room. Read the Person."). The hero carousel and page sections show photos from the 28 October 2026 meeting, and the event is featured alongside NAIL BUSINESS RE:START and Career Cafe on the homepage.
+- `events/bulgarian-hr-network/` — public Bulgarian HR Network page. Its next meeting is on 28 January 2027 at 19:00 (ticket 13 €, speaker not announced yet). The hero carousel and page sections show photos from the 28 October 2026 meeting, and the event is featured alongside NAIL BUSINESS RE:START and Career Cafe on the homepage.
 - `events/hr-rushforpractice/misii/` — student Mission Control with team, active missions, submissions, notifications and points history. Mentor/admin access uses the separate `/events/hr-rushforpractice/misii/mentor/` entry and its mission, notification and review panel. Google sign-in determines the role; the API enforces role boundaries.
 - `events/hr-rushforpractice/` — public HR:Rush for Practice page, including participant stories with photos, mentor profiles and an HR feedback section. Current HR feedback section lists Kaufland, Ficosota and Sportal as upcoming contributors; approved quotes are still to be added.
 - `backend/` — Cloudflare Worker + D1 scaffold for event registration, ticket orders, payment webhooks and ticket emails.
@@ -29,7 +29,7 @@ New pages live in `src/pages/<path>/index.html`. Each starts with `<!--page {"ti
 
 The build also adds breadcrumb and FAQ structured data from each page's markup, and writes `sitemap.xml` from all built pages plus the extra URLs listed in the repository's `sitemap.xml` (event and legal pages). Add a new standalone event page there.
 
-Build and preview with `bash scripts/build-pages.sh`, then `node preview-server.js _site`. Run the checks with `node --test scripts/build-site.test.js scripts/prices.test.js`.
+Build and preview with `bash scripts/build-pages.sh`, then `node preview-server.js _site`. Run the checks with `node --test scripts/*.test.js`.
 
 ## Local preview
 
@@ -46,6 +46,8 @@ The local `graphify-out/` directory contains a Graphify knowledge graph of the c
 The workspace also has a cloud Graphify index of this repository (`krasen2000kstanev-hub/sofiasummitcenter`). It re-indexes `main` on its own after each push; nothing to run by hand.
 
 ## NAIL BUSINESS RE:START — production update — 23 октомври 2026 г.
+
+> Първото издание е минало. Сега на същия адрес е Nails Restart Second Edition, 11.04.2027 (виж „Сайт — 27–31 декември 2026 г.“).
 
 - Събитието е насрочено за 15 ноември 2026 г. от 09:00 ч. в Sofia Summit Center.
 - Публичният текст за капацитет показва „Остават 80 свободни места от 100.“; backend capacity остава 100.
@@ -110,7 +112,7 @@ The request form posts name, email, phone, space, date, guests and message to PO
 
 ## HR:Rush applications — production status
 
-The public form posts to `POST /api/apply` on the Cloudflare Worker `sofiasummit-events-api`. Applications are stored in D1 with durable delivery jobs for the private Google Sheet and Resend email notifications. The production Worker is configured for season 9, the organizer notification goes to адреса от `wrangler.toml` without candidate details, and a five-minute cron retries failed deliveries. The Google Sheet remains private; only the dedicated service identity `HR Rush Applications Writer` has Editor access to it.
+The public form posts to `POST /api/apply` on the Cloudflare Worker `sofiasummit-events-api`. Applications are stored in D1 with durable delivery jobs for the private Google Sheet and Resend email notifications. The production Worker is configured for season 10 (`HRR_APPLICATION_SEASON` in `backend/wrangler.toml`, since 31 December 2026), the organizer notification goes to адреса от `wrangler.toml` without candidate details, and a five-minute cron retries failed deliveries. The Google Sheet remains private; only the dedicated service identity `HR Rush Applications Writer` has Editor access to it.
 
 Production deployment was completed on 25 September 2026. The D1 migration ledger reports no pending migrations; local automated tests pass 4/4. Live checks returned HTTP 200 for health, HTTP 400 for an empty invalid application (no write), and HTTP 401 for the admin applications list without credentials. An authorized end-to-end test submitted one clearly marked synthetic application for each role (student, company, university); all three returned HTTP 201 and each D1 record, private Sheet row, organizer notice, and candidate confirmation reached `sent`. The three test records, their nine outbox jobs, and Sheet rows 2–4 were then removed; the Sheet retains its header only, with no test data left in D1. See [`backend/README.md`](backend/README.md) for configuration and rollback details.
 
@@ -246,3 +248,12 @@ A networking game for Bulgarian HR Network evenings. Backend: `backend/src/game.
 - **Staff screen** `events/checkin/igra/` (check-in PIN): settings (bonus open, prizes, year prize, promo), the finale button, post screenshots and photos opened in place, bonus answers, players with email/invite consent and a „copy emails with consent“ button.
 - **Results** `events/bulgarian-hr-network/rezultati/`: year ranking (by email) and winners per event, short names only.
 - For local testing every game page takes `?api=<url>` (e.g. a local server that runs the same `game.js` on SQLite); the hall screen also takes `?game=<path>`.
+
+## Сайт — 27–31 декември 2026 г.
+
+- **Цени:** водещи са таблиците в „Цени“ (`src/pages/tseni/`). Някои цени се повтарят в „Услуги“ и „Конференции и нетуъркинг“ (BG + EN) и се сменят заедно с тях. `scripts/examples.test.js` пада, ако примерите в „Конференции“ се разминат с „Цени“. Голямото число е само цената на залата; добавките са „по желание“, без сбор.
+- **Nails Restart Second Edition** (`events/nail-business-restart/`): 11.04.2027, билети 90 / 20 / 120 €, 1–3 души в една поръчка. За всеки брой има отделен линк в ДСК (`ticket_types.dsk_url`, разделени с интервал).
+- **Кариерно кафе:** 26.01.2027, билети 12 / 24 / 36 €.
+- **HR:Rush:** приемът за сезон 9 е затворен. Страницата кани за следващия сезон, а формата записва кандидатите за сезон 10. Дати за сезон 10 още няма.
+- **Телефони:** горният ред има отделни правила до 380 px и до 350 px (`site.css`), за да не се реже бутонът „Меню“. Проверявай и на 320 и 360 px, не само на 375 px.
+- **Файлове:** `site.css` и скриптът получават номер според съдържанието си при сглобяване (`?v=…`), затова посетителите виждат новата версия веднага.
