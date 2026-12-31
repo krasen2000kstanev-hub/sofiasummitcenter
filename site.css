@@ -94,6 +94,18 @@ main,.site-footer{position:relative;z-index:1}
   .brand-word{font-size:.78rem}
   .nav-toggle{order:3}
 }
+/* Narrow phones: the header row must fit, or the menu button is cut off. */
+@media(max-width:380px){
+  .nav{gap:6px;padding-inline:12px!important}
+  .brand{gap:6px}
+  .nav-toggle{gap:7px;padding-inline:10px}
+}
+@media(max-width:350px){
+  .nav{gap:2px;padding-inline:10px!important}
+  .brand img{height:34px}
+  .brand-word{font-size:.66rem!important}
+  .nav-toggle{gap:6px;padding-inline:8px;font-size:.84rem}
+}
 
 /* Page hero: text and photo share the full width. */
 .page-hero{padding-block:clamp(32px,4vw,64px);border-bottom:1px solid var(--line);background-color:rgba(234,242,255,.78)}
